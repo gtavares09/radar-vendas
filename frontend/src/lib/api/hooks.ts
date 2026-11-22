@@ -127,6 +127,9 @@ const PERMISSION = {
   configurar: "settings:manage",
   excluir: "conversations:delete",
   whatsapp: "whatsapp:manage",
+  exportar: "reports:export",
+  coach: "coach:use",
+  ler: "conversations:read",
 } as const;
 
 /** O que o usuário pode fazer, pelas permissões que a própria API informa em `/auth/me`. */

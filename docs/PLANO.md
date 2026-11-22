@@ -6,6 +6,9 @@
 > atualizadas e commit em Conventional Commits. O estado de cada fase fica na seção
 > [Status](#status-das-fases), atualizada ao fim de cada uma.
 
+> **Estado: versão 1.0.0 concluída (2026-11-19).** Todas as fases abaixo estão prontas; o que
+> depende do dono do projeto está na seção 9.
+
 **Objetivo:** um "supervisor de vendas com IA" open-source para equipes que vendem pelo WhatsApp:
 lê conversas (texto e áudio), detecta riscos e oportunidades perdidas, dá nota explicável a cada
 atendimento, treina vendedores e avisa o gestor — em português e com LGPD em primeiro lugar.
@@ -295,14 +298,24 @@ Cada fase lista entregas, interfaces que as fases seguintes consomem e como é v
 | 5 Análise v1 | concluída | 644 testes (SQLite) e 643 (PostgreSQL); teste com LLM real pronto (`network`), aguardando chave no `.env` |
 | 6 Painel | concluída | 655 testes (SQLite) e 654 (PostgreSQL) no backend, 23 no painel; verificado no navegador como admin, gestor e vendedor, no computador e no celular; `radar seed-demo` |
 | 7 Modelos próprios | concluída (falta publicar) | `pii-ner-ptbr` e `sales-intent-ptbr` treinados, avaliados contra regex, regras e TF-IDF e integrados (ONNX int8, quantização conferida na validação); com o NER, 100% das entidades do teste mascaradas (92,6% só com regex). Publicação no HF pronta em `scripts/publish_hf.py`, aguardando `HF_TOKEN`. Painel redesenhado e demonstração com equipe fictícia carregada na primeira subida |
-| 8 Space e evals | pendente | |
-| 9 Integrações | pendente | |
-| 10 Coach e insights | pendente | |
-| 11 Polimento | pendente | |
+| 8 Space e evals | concluída | `radar.offline` e `radar analyze`; `radar-evals` com suítes `ci` e `completa`, juiz LLM e travas na CI (sem LLM: precisão 100%, revocação 69%/83%; com LLM gratuito: revocação 94%); Space Gradio testado num ambiente limpo, publicação pronta em `scripts/publish_hf.py space`, aguardando `HF_TOKEN`. Os evals acharam e corrigiram quatro problemas (D57, D58) |
+| 9 Integrações | concluída | webhooks assinados com retentativas e proteção contra SSRF, avisos por e-mail e Telegram, CSV de alertas e conversas, WhatsApp Cloud API em modo espelho, página **Integrações** no painel (com tokens de API), dois workflows N8N com a verificação testada em Node e `docs/API.md`. Verificado no navegador com um receptor local (assinatura conferida) |
+| 10 Coach e insights | concluída | busca híbrida (e5-small ONNX + palavras, pgvector com HNSW), coach com biblioteca, playbook e LLM, feedback da gestão mascarado, `/coach/me` para o vendedor, insights da equipe e PDFs da equipe e por vendedor; páginas Busca, Coach e Insights no painel. Verificado no navegador com as 882 mensagens da demonstração indexadas |
+| 11 Polimento | concluída | teste de carga (75,8 req/s misto, 97,9 req/s só leitura depois da otimização, zero erros), revisão de segurança com quatro correções, CSP, `docs/CASE.md`, `docs/DESEMPENHO.md`, `docs/SEGURANCA.md`, GIF da demonstração, release 1.0.0. Verificado de ponta a ponta no `docker compose up` (migrações, demonstração, worker, busca e painel como admin, gestor e vendedor) |
+
+### Depois da 1.0
+
+| Item | Estado | Observações |
+|---|---|---|
+| Conferência da análise com conversas realistas | concluída (2026-11-22) | alerta de cliente sem resposta, reavaliação das conversas ao vivo paradas, um alerta por mensagem, sugestão conferida pelas regras, padrões novos nos playbooks e 24 conversas realistas nos evals (D66–D69). 900 testes (SQLite) e 899 (PostgreSQL) no backend, 37 no painel |
 
 ## 9. Dependências externas que precisam do dono do projeto
 
 - **Token do Hugging Face** (`HF_TOKEN`, gratuito) para publicar modelos, dataset e Space. Tudo
   fica pronto para publicar com um comando (`scripts/publish_hf.py`).
 - **Chaves de LLM gratuitas** no `.env` (Groq, Gemini, OpenRouter) — opcionais: sem elas, o
-  sistema roda com regras + classificador ou com Ollama local.
+  sistema roda com regras + classificador ou com Ollama local (com bem menos alcance em conversas
+  reais, ver [EVALS.md](EVALS.md#conversas-realistas-v11)).
+- **Modelos próprios nesta máquina:** `models/` só existe onde o treino rodou (GPU NVIDIA). Copie
+  a pasta `models/` de lá ou publique no Hugging Face; `uv run radar models` mostra o que está em
+  uso.

@@ -1,0 +1,93 @@
+{
+  "name": "Radar de Vendas: conversa do CRM para análise",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "crm-para-radar",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "1c7a7a1f-2d2b-4a8b-8b62-000000000001",
+      "name": "Conversa do CRM",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "6d1a6e1f-9a3d-4b66-8c8b-000000000201"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Converte o formato do seu CRM para o do Radar (POST /api/v1/conversations).\n// Ajuste os campos à esquerda conforme o seu sistema.\nconst c = $input.first().json.body || $input.first().json;\nreturn [{ json: {\n  external_id: String(c.id),\n  seller_name: c.vendedor,\n  customer_name: c.cliente,\n  playbook: c.setor || undefined,\n  messages: (c.mensagens || []).map((m) => ({\n    sent_at: m.data,\n    sender: m.de_vendedor ? 'vendedor' : 'cliente',\n    text: m.texto || '',\n    external_id: m.id ? String(m.id) : undefined,\n  })),\n} }];\n"
+      },
+      "id": "1c7a7a1f-2d2b-4a8b-8b62-000000000002",
+      "name": "Formato do Radar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.RADAR_URL }}/api/v1/conversations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.RADAR_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "1c7a7a1f-2d2b-4a8b-8b62-000000000003",
+      "name": "Enviar ao Radar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Conversa do CRM": {
+      "main": [
+        [
+          {
+            "node": "Formato do Radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formato do Radar": {
+      "main": [
+        [
+          {
+            "node": "Enviar ao Radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

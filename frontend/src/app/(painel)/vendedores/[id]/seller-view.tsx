@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, FileDown } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import { WeeklyTrend } from "@/components/trend";
 import {
+  DownloadLink,
   ErrorNote,
   Initials,
   Loading,
@@ -15,12 +16,13 @@ import {
   SectionTitle,
   SeverityTag,
 } from "@/components/ui";
-import { useSellerPerformance } from "@/lib/api/hooks";
+import { can, useMe, useSellerPerformance } from "@/lib/api/hooks";
 import { formatDateTime, formatScore, plural } from "@/lib/format";
 
 export function SellerView() {
   const { id } = useParams<{ id: string }>();
   const { data, error } = useSellerPerformance(id);
+  const { data: me } = useMe();
   if (error) return <ErrorNote error={error} />;
   if (!data) return <Loading />;
 
@@ -42,14 +44,21 @@ export function SellerView() {
             </p>
           </div>
         </div>
-        <p className="flex items-center gap-3">
-          <span className="text-right text-sm leading-tight text-grafite">
-            nota
-            <br />
-            média
-          </span>
-          <ScoreBadge score={data.average_score} size="lg" />
-        </p>
+        <div className="flex items-center gap-4">
+          {can(me, "exportar") ? (
+            <DownloadLink href={`/api/v1/reports/sellers/${data.seller.id}.pdf`}>
+              <FileDown aria-hidden size={15} /> Relatório em PDF
+            </DownloadLink>
+          ) : null}
+          <p className="flex items-center gap-3">
+            <span className="text-right text-sm leading-tight text-grafite">
+              nota
+              <br />
+              média
+            </span>
+            <ScoreBadge score={data.average_score} size="lg" />
+          </p>
+        </div>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">

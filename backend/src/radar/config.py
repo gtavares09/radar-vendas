@@ -152,6 +152,18 @@ class Settings(BaseSettings):
     #: ...ou, numa conversa que não para, no máximo a cada este intervalo.
     whatsapp_max_wait_minutes: int = Field(default=180, ge=5)
 
+    # ------------------------------------------------------------ WhatsApp Cloud API (oficial)
+    #: Texto livre que você combina com a Meta na configuração do webhook (verificação GET).
+    whatsapp_cloud_verify_token: SecretStr | None = None
+    #: "Chave secreta do app" da Meta: confere a assinatura X-Hub-Signature-256 de cada evento.
+    whatsapp_cloud_app_secret: SecretStr | None = None
+    #: Token de acesso do sistema, para baixar áudios recebidos.
+    whatsapp_cloud_access_token: SecretStr | None = None
+    whatsapp_cloud_graph_url: str = "https://graph.facebook.com/v21.0"
+
+    # ------------------------------------------------------------ webhooks de saída
+    webhook_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+
     # ------------------------------------------------------------ notificações
     smtp_host: str = ""
     smtp_port: int = 587
@@ -180,7 +192,15 @@ class Settings(BaseSettings):
         return _split_csv(value)
 
     @field_validator(
-        "groq_api_key", "gemini_api_key", "openrouter_api_key", "evolution_api_key", mode="before"
+        "groq_api_key",
+        "gemini_api_key",
+        "openrouter_api_key",
+        "evolution_api_key",
+        "whatsapp_cloud_verify_token",
+        "whatsapp_cloud_app_secret",
+        "whatsapp_cloud_access_token",
+        "telegram_bot_token",
+        mode="before",
     )
     @classmethod
     def _strip_key(cls, value: object) -> object:

@@ -1,6 +1,6 @@
 [project]
 name = "radar-vendas"
-version = "0.1.0"
+version = "1.0.0"
 description = "Radar de Vendas: supervisor de vendas com IA para equipes que vendem pelo WhatsApp (API, worker e biblioteca de análise)."
 readme = "README.md"
 requires-python = ">=3.12"

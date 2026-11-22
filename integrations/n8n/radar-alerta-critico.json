@@ -1,0 +1,139 @@
+{
+  "name": "Radar de Vendas: alerta crítico para um canal da equipe",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "radar-de-vendas",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "0b6f6f0e-1c1a-4f7a-9a51-000000000001",
+      "name": "Evento do Radar",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5c0f5d0e-8f2c-4a55-9b7a-000000000101"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Confere a assinatura do Radar (HMAC-SHA256 de \"<timestamp>.<corpo cru>\").\n// O segredo vem da variável de ambiente RADAR_WEBHOOK_SECRET do N8N.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst raw = Buffer.from(item.binary.data.data, 'base64');\nconst timestamp = headers['x-radar-timestamp'] || '';\nconst received = headers['x-radar-signature'] || '';\nconst secret = $env.RADAR_WEBHOOK_SECRET || '';\nconst expected = 'sha256=' + crypto.createHmac('sha256', secret)\n  .update(timestamp + '.').update(raw).digest('hex');\nconst fresh = Math.abs(Date.now() / 1000 - Number(timestamp)) <= 300;\nconst valid = secret !== '' && fresh && received.length === expected.length &&\n  crypto.timingSafeEqual(Buffer.from(received), Buffer.from(expected));\nif (!valid) {\n  throw new Error('Assinatura do Radar inválida ou expirada');\n}\nconst event = JSON.parse(raw.toString('utf8'));\nreturn [{ json: event }];\n"
+      },
+      "id": "0b6f6f0e-1c1a-4f7a-9a51-000000000002",
+      "name": "Conferir assinatura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.evento }}",
+              "rightValue": "alerta.criado",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.dados.alerta.severidade }}",
+              "rightValue": "critico",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0b6f6f0e-1c1a-4f7a-9a51-000000000003",
+      "name": "É alerta crítico?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CANAL_DA_EQUIPE_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: '🚨 ' + $json.dados.alerta.rotulo + ' — ' + ($json.dados.conversa.vendedor ? $json.dados.conversa.vendedor.nome : 'vendedor') + ' com ' + $json.dados.conversa.cliente + '\\n“' + $json.dados.alerta.evidencia + '”\\n' + $json.dados.conversa.url }) }}",
+        "options": {}
+      },
+      "id": "0b6f6f0e-1c1a-4f7a-9a51-000000000004",
+      "name": "Avisar o canal da equipe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -100
+      ]
+    }
+  ],
+  "connections": {
+    "Evento do Radar": {
+      "main": [
+        [
+          {
+            "node": "Conferir assinatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir assinatura": {
+      "main": [
+        [
+          {
+            "node": "É alerta crítico?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É alerta crítico?": {
+      "main": [
+        [
+          {
+            "node": "Avisar o canal da equipe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

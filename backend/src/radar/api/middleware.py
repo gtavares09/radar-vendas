@@ -24,7 +24,12 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-site",
     "Cache-Control": "no-store",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 }
+#: A API só devolve JSON, CSV e PDF: nada nela precisa carregar script, estilo ou frame. A
+#: documentação interativa (Swagger e ReDoc) carrega os dela de uma CDN e fica de fora.
+API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+_DOCS_PATHS = ("/api/docs", "/api/redoc")
 
 
 def route_template(scope: Scope) -> str:
@@ -160,6 +165,8 @@ class RequestContextMiddleware:
                 for name, value in SECURITY_HEADERS.items():
                     if name not in headers:
                         headers[name] = value
+                if not scope.get("path", "").startswith(_DOCS_PATHS):
+                    headers.setdefault("Content-Security-Policy", API_CSP)
             await send(message)
 
         try:

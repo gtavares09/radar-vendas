@@ -4,7 +4,41 @@ Todas as mudanças relevantes deste projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+[Não lançado]: https://github.com/Tavares03/radar-vendas/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Tavares03/radar-vendas/releases/tag/v1.0.0
+
 ## [Não lançado]
+
+Conferência da análise com conversas escritas à mão no jeito do WhatsApp de verdade (vai ser a
+1.1.0). Detalhes e números em [docs/EVALS.md](docs/EVALS.md#conversas-realistas-v11).
+
+### Adicionado
+- Alerta **Cliente sem resposta**: a conversa terminou com o cliente esperando e o vendedor não
+  respondeu mais. A espera também pesa no tempo de resposta e na condução (D66).
+- Reavaliação automática das conversas ao vivo paradas (WhatsApp conectado, Cloud API e API) 2 h,
+  6 h e 24 h depois da última mensagem e no prazo de follow-up, sem gastar cota do LLM (D67).
+- Grupos `realistas` e `realistas-validacao` nos evals, com duas travas novas na CI (D69).
+- Padrões novos nos playbooks: promessa com gíria ("é tiro e queda", "em 3 meses tu pega a
+  carta"), taxa "quase nada", valorização "pode escrever", ITBI negado, sinistro "aprovado na
+  hora", ofensa a concorrente e a cliente, pressão ("corre que tem 3 pessoas querendo"), pedidos
+  de foto, planta, matrícula, simulação e preço, e sinais como "eu levo" e "quero marcar".
+
+### Corrigido
+- Conversa com o cliente esperando havia dias saía com nota 90 e nenhum alerta.
+- A mesma mensagem virava "pedido sem resposta" e "sinal de compra ignorado" ao mesmo tempo, e a
+  nota descontava duas vezes (D68).
+- "Oi" dias depois contava como resposta ao sinal de compra; "depois te mando" contava como
+  entrega do que o cliente pediu.
+- A sugestão do LLM podia prometer prazo ou usar marcadores como "R$ XXX": agora o prompt proíbe e
+  a sugestão que viola o playbook é descartada.
+
+### Alterado
+- Playbooks embutidos na versão 2.
+
+## [1.0.0] — 2026-11-19
+
+Primeira versão completa: importação, privacidade, análise em camadas, painel, modelos próprios,
+avaliação do sistema inteiro, demonstração para o Spaces, integrações, coach, busca e relatórios.
 
 ### Adicionado
 - Fundação do projeto: monorepo com uv workspace, pacote `radar`, API FastAPI, worker RQ sobre
@@ -114,6 +148,55 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   aprovar apaga a conversa e, se ela veio do WhatsApp conectado, para de capturar o contato.
   Mensagem apagada "para todos" no WhatsApp fica no Radar marcada como apagada (com aviso na
   conversa), e a edição guarda o texto original.
+- Análise em memória (`radar.offline`): export ou texto colado → máscara → análise, sem banco nem
+  fila, pelo mesmo código do worker. Comando `radar analyze <arquivo>` (texto ou `--json`).
+- Avaliação do sistema inteiro (`radar-evals`): desafio, amostras e split de teste do gerador
+  passando pelo caminho real (export Android/iPhone, PT/EN), com alertas por conversa e por
+  mensagem, alertas críticos falsos, cobertura da máscara, identificação do vendedor, nota por
+  perfil, tempo e tokens; LLM como juiz com rubrica (`--judge`); relatório em markdown e JSON.
+- Travas de qualidade na CI: a suíte `ci` roda sem rede em todo push e falha se a máscara, a
+  precisão ou a revocação dos alertas piorarem; o relatório aparece no resumo da execução.
+- Demonstração para o Hugging Face Spaces (`space/`, Gradio): colar a conversa ou enviar o export,
+  com tarjas, alertas com a evidência marcada, nota explicada, resumo e sugestão; exemplos
+  sintéticos, aviso de privacidade, telemetria do Gradio desligada e teto de análises com LLM por
+  hora. `scripts/publish_hf.py space` monta e publica.
+- `docs/EVALS.md`: o que é medido, as travas e o que os números mostraram.
+- Webhooks de saída (`alerta.criado`, `analise.concluida`) assinados com HMAC-SHA256 e timestamp,
+  com entrega registrada, novas tentativas em 30 s, 2 min, 10 min, 1 h e 6 h, reenvio pelo painel e
+  recusa de endereços internos (SSRF); o segredo aparece uma vez.
+- Avisos de alerta por e-mail e Telegram, um por conversa, com severidade mínima e filtro por tipo,
+  só com texto mascarado e o link do painel; botão de teste.
+- Exportação em CSV de alertas e conversas (`/api/v1/reports/*.csv`), pronta para o Excel em
+  português e protegida contra fórmula vinda do texto; tokens com escopo `read` exportam.
+- WhatsApp Cloud API oficial em modo espelho: webhook com verificação e assinatura da Meta,
+  mensagens do cliente e ecos do app Business ligados ao vendedor de cada número, áudio baixado
+  pela Graph API e análise depois da pausa.
+- Página **Integrações** no painel (admin): canais de alerta, webhooks com histórico de entregas,
+  tokens de API e números da Cloud API. Botões de exportar CSV em Alertas e Conversas.
+- `integrations/n8n/`: workflows para receber os alertas críticos (conferindo a assinatura) e para
+  mandar conversas do CRM ao Radar; o N8N do Compose já vem com as variáveis e o `crypto` liberado.
+- `docs/API.md`: autenticação, endpoints principais, webhooks com verificação em Python e Node,
+  avisos, N8N e Cloud API.
+- Busca em linguagem natural (`GET /api/v1/search`, página **Busca**): o `multilingual-e5-small`
+  em ONNX int8 indexa o texto mascarado numa etapa nova do pipeline (pgvector com HNSW), e a busca
+  junta o sentido e as palavras, com as mensagens vizinhas de contexto. Sem o modelo, busca por
+  palavras. `radar search-index` indexa o que já existia.
+- Coach: "como eu responderia isso?" numa mensagem do cliente ou com texto colado (mascarado antes),
+  com as respostas aprovadas da biblioteca, o que o playbook recomenda e, com LLM, uma resposta
+  pronta; biblioteca de boas respostas com sugestões da análise; feedback da gestão por conversa
+  (mascarado, com aviso de lido) e `/api/v1/coach/me` para o vendedor ver a própria evolução.
+- Insights da equipe (`GET /api/v1/insights/team`, página **Insights**): objeções e quem se sai
+  melhor nelas, alertas em relação ao período anterior, tempo de resposta e pedidos esquecidos por
+  vendedor e frases prontas para a reunião.
+- Relatórios em PDF da equipe e de cada vendedor (`/api/v1/reports/team.pdf`,
+  `/api/v1/reports/sellers/{id}.pdf`), com gráfico semanal; botões em Insights e na página do
+  vendedor.
+- Teste de carga (`scripts/load_test.py`, com modo só leitura) e `docs/DESEMPENHO.md`: 75,8 req/s
+  com 20 usuários e um CRM enviando conversas ao mesmo tempo, p95 de 498 ms, zero erros.
+- Revisão de segurança da versão 1.0 em `docs/SEGURANCA.md`; `docs/CASE.md` com o problema, a
+  solução, os números e o que deu errado; GIF da demonstração no README, gravado por
+  `scripts/demo_gif.py` (Playwright).
+- CSP e `Permissions-Policy` na API (fora da documentação Swagger) e no painel.
 
 ### Mudado
 - O vendedor não troca mais o playbook da própria conversa (trocar por um mais brando fazia
@@ -128,6 +211,29 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   horas e minutos ("9 h 21 min de horário comercial") em vez de minutos crus.
 
 ### Corrigido
+- Visão geral e insights carregavam conversas e análises inteiras: com 867 conversas, mais de 1 s
+  na mediana. Agora buscam só as colunas usadas (203 e 250 ms), e a vazão da API no teste de carga
+  foi de 39,6 para 97,9 req/s. A busca pega os vizinhos dos resultados numa consulta só.
+- O `_` digitado na busca virava curinga do `LIKE`.
+- O segredo dos webhooks aparecia na listagem (pego por um teste antes da versão).
+- Insights sem LLM diziam "0% bem tratada" e indicavam como exemplo quem tinha 0%; agora mostram
+  "respondida" e só destacam quem se sai claramente melhor.
+- Dependências de desenvolvimento do painel com vulnerabilidade moderada (`minimatch`).
+- Objeção sem resposta nunca era detectada sem LLM: qualquer mensagem do vendedor contava como
+  resposta, inclusive "me passa seu CPF", "ok" e a despedida. Agora essas não contam (revocação de
+  0% para 21% sem LLM, com precisão de 100% nos evals).
+- O LLM podia marcar "pedido sem resposta" numa mensagem do próprio vendedor, ou quando o vendedor
+  tinha mandado o orçamento logo depois, e criar um segundo alerta de risco para a frase que a
+  regra já marcou. A fusão agora descarta esses casos (e registra no rastro): a precisão dos
+  alertas com LLM nos evals foi de 73% para 79–91% (varia por execução), e a dos críticos para
+  91–100%.
+- Máscara sem o NER: nome completo em minúsculas depois de "me chamo"/"meu nome é" e nome de
+  parente ("fala com minha esposa, Fulana") escapavam (cobertura de 88% para 94% no desafio).
+- Consórcio: "no máximo em 4 meses você é contemplado, garantido" não virava alerta (a vírgula
+  antes de "garantido" quebrava a regra).
+- "O cliente está em silêncio há 18208 h": o follow-up ausente agora diz o tempo em dias.
+- A sugestão do LLM às vezes pedia CPF e data de nascimento sem necessidade; o prompt agora pede
+  mensagem curta e sem dados pessoais além do que a etapa exige.
 - `RADAR_DEMO_PASSWORD` com menos de 10 caracteres (ex.: `123456`) fazia a demonstração não ser
   criada, só com um aviso no log. As contas da demonstração agora aceitam qualquer tamanho; as
   demais mantêm o mínimo de 10.

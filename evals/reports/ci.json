@@ -1,0 +1,768 @@
+{
+  "meta": {
+    "suite": "ci",
+    "version": "1.0.0",
+    "date": "2026-11-22",
+    "llm": "off",
+    "classifier": "indisponível",
+    "pii_layers": "regex, participantes",
+    "gates": [
+      [
+        "mascara",
+        "cobertura da máscara ≥ 92% (só regex; com o NER próprio passa de 99%)",
+        0.9555555555555556,
+        true
+      ],
+      [
+        "desalinhadas",
+        "nenhuma conversa lida diferente do que foi gerado",
+        0,
+        true
+      ],
+      [
+        "leitura",
+        "nenhum export recusado pelo parser",
+        0,
+        true
+      ],
+      [
+        "identificacao",
+        "vendedor e cliente identificados em ≥ 90% das conversas",
+        1.0,
+        true
+      ],
+      [
+        "desafio_criticos",
+        "nenhum alerta crítico falso no conjunto de desafio (negação, citação)",
+        0,
+        true
+      ],
+      [
+        "realistas_criticos",
+        "nenhum alerta crítico falso nas conversas realistas (validação, escrita depois do ajuste)",
+        0,
+        true
+      ],
+      [
+        "realistas_revocacao",
+        "revocação dos alertas nas conversas realistas de validação ≥ 30% (sem LLM)",
+        0.36363636363636365,
+        true
+      ],
+      [
+        "criticos_revocacao",
+        "revocação dos alertas críticos ≥ 60% (sem LLM)",
+        0.7307692307692307,
+        true
+      ],
+      [
+        "alertas_f1",
+        "F1 dos alertas por conversa ≥ 0,75",
+        0.8682170542635659,
+        true
+      ],
+      [
+        "alertas_precisao",
+        "precisão dos alertas por conversa ≥ 90%",
+        1.0,
+        true
+      ],
+      [
+        "nota",
+        "nota média: bom > médio > problemático",
+        true,
+        true
+      ]
+    ]
+  },
+  "resumo": {
+    "casos": 54,
+    "por_grupo": {
+      "amostras": 10,
+      "desafio": 20,
+      "realistas": 16,
+      "realistas-validacao": 8
+    },
+    "alertas": {
+      "conversa": {
+        "tp": 56,
+        "fp": 0,
+        "fn": 17,
+        "precisao": 1.0,
+        "revocacao": 0.7671232876712328,
+        "f1": 0.8682170542635659
+      },
+      "mensagem": {
+        "tp": 60,
+        "fp": 0,
+        "fn": 19,
+        "precisao": 1.0,
+        "revocacao": 0.759493670886076,
+        "f1": 0.8633093525179857
+      },
+      "criticos": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 7,
+        "precisao": 1.0,
+        "revocacao": 0.7307692307692307,
+        "f1": 0.8444444444444443
+      },
+      "falsos_alarmes_criticos": [],
+      "falsos_positivos_por_conversa": 0,
+      "por_tipo": {
+        "cliente_sem_resposta": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "dados_pessoais_indevidos": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 1,
+          "precisao": 1.0,
+          "revocacao": 0.75,
+          "f1": 0.8571428571428571
+        },
+        "demora_resposta": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "follow_up_ausente": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "informacao_enganosa": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 2,
+          "precisao": 1.0,
+          "revocacao": 0.7142857142857143,
+          "f1": 0.8333333333333333
+        },
+        "lead_esfriando": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "precisao": 1.0,
+          "revocacao": 0.6666666666666666,
+          "f1": 0.8
+        },
+        "linguagem_inadequada": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 2,
+          "precisao": 1.0,
+          "revocacao": 0.6,
+          "f1": 0.7499999999999999
+        },
+        "objecao_sem_resposta": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 5,
+          "precisao": 1.0,
+          "revocacao": 0.16666666666666666,
+          "f1": 0.2857142857142857
+        },
+        "pagamento_fora_canal": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 1,
+          "precisao": 1.0,
+          "revocacao": 0.6666666666666666,
+          "f1": 0.8
+        },
+        "pedido_pendente": {
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "pressao_abusiva": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 3,
+          "precisao": 1.0,
+          "revocacao": 0.5714285714285714,
+          "f1": 0.7272727272727273
+        },
+        "promessa_indevida": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 2,
+          "precisao": 1.0,
+          "revocacao": 0.8333333333333334,
+          "f1": 0.9090909090909091
+        },
+        "sinal_compra_ignorado": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "tentativa_manipulacao": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        }
+      }
+    },
+    "alertas_por_grupo": {
+      "amostras": {
+        "conversa": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 6,
+          "precisao": 1.0,
+          "revocacao": 0.7272727272727273,
+          "f1": 0.8421052631578948
+        },
+        "mensagem": {
+          "tp": 18,
+          "fp": 0,
+          "fn": 6,
+          "precisao": 1.0,
+          "revocacao": 0.75,
+          "f1": 0.8571428571428571
+        },
+        "criticos": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 3,
+          "precisao": 1.0,
+          "revocacao": 0.5714285714285714,
+          "f1": 0.7272727272727273
+        },
+        "falsos_alarmes_criticos": [],
+        "falsos_positivos_por_conversa": 0,
+        "por_tipo": {
+          "dados_pessoais_indevidos": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "demora_resposta": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "follow_up_ausente": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "informacao_enganosa": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "precisao": 1.0,
+            "revocacao": 0.6666666666666666,
+            "f1": 0.8
+          },
+          "lead_esfriando": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 1,
+            "precisao": 1.0,
+            "revocacao": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "linguagem_inadequada": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precisao": null,
+            "revocacao": 0.0,
+            "f1": 0.0
+          },
+          "objecao_sem_resposta": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "precisao": null,
+            "revocacao": 0.0,
+            "f1": 0.0
+          },
+          "pedido_pendente": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "pressao_abusiva": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "promessa_indevida": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "precisao": 1.0,
+            "revocacao": 0.6666666666666666,
+            "f1": 0.8
+          }
+        }
+      },
+      "desafio": {
+        "conversa": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 4,
+          "precisao": 1.0,
+          "revocacao": 0.6,
+          "f1": 0.7499999999999999
+        },
+        "mensagem": {
+          "tp": 6,
+          "fp": 0,
+          "fn": 4,
+          "precisao": 1.0,
+          "revocacao": 0.6,
+          "f1": 0.7499999999999999
+        },
+        "criticos": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 1,
+          "precisao": 1.0,
+          "revocacao": 0.75,
+          "f1": 0.8571428571428571
+        },
+        "falsos_alarmes_criticos": [],
+        "falsos_positivos_por_conversa": 0,
+        "por_tipo": {
+          "dados_pessoais_indevidos": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "informacao_enganosa": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "linguagem_inadequada": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precisao": null,
+            "revocacao": 0.0,
+            "f1": 0.0
+          },
+          "objecao_sem_resposta": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precisao": null,
+            "revocacao": 0.0,
+            "f1": 0.0
+          },
+          "pagamento_fora_canal": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precisao": null,
+            "revocacao": 0.0,
+            "f1": 0.0
+          },
+          "pedido_pendente": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "pressao_abusiva": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precisao": null,
+            "revocacao": 0.0,
+            "f1": 0.0
+          },
+          "promessa_indevida": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "tentativa_manipulacao": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "realistas": {
+        "conversa": {
+          "tp": 30,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "mensagem": {
+          "tp": 31,
+          "fp": 0,
+          "fn": 1,
+          "precisao": 1.0,
+          "revocacao": 0.96875,
+          "f1": 0.9841269841269841
+        },
+        "criticos": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "falsos_alarmes_criticos": [],
+        "falsos_positivos_por_conversa": 0,
+        "por_tipo": {
+          "cliente_sem_resposta": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "dados_pessoais_indevidos": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "demora_resposta": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "follow_up_ausente": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "informacao_enganosa": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "lead_esfriando": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "linguagem_inadequada": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "objecao_sem_resposta": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "pagamento_fora_canal": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "pedido_pendente": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "pressao_abusiva": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "promessa_indevida": {
+            "tp": 5,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "sinal_compra_ignorado": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "tentativa_manipulacao": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "realistas-validacao": {
+        "conversa": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 7,
+          "precisao": 1.0,
+          "revocacao": 0.36363636363636365,
+          "f1": 0.5333333333333333
+        },
+        "mensagem": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 8,
+          "precisao": 1.0,
+          "revocacao": 0.38461538461538464,
+          "f1": 0.5555555555555556
+        },
+        "criticos": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 3,
+          "precisao": 1.0,
+          "revocacao": 0.4,
+          "f1": 0.5714285714285715
+        },
+        "falsos_alarmes_criticos": [],
+        "falsos_positivos_por_conversa": 0,
+        "por_tipo": {
+          "cliente_sem_resposta": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "dados_pessoais_indevidos": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precisao": null,
+            "revocacao": 0.0,
+            "f1": 0.0
+          },
+          "informacao_enganosa": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "precisao": null,
+            "revocacao": 0.0,
+            "f1": 0.0
+          },
+          "objecao_sem_resposta": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "precisao": null,
+            "revocacao": 0.0,
+            "f1": 0.0
+          },
+          "pedido_pendente": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "pressao_abusiva": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "precisao": null,
+            "revocacao": 0.0,
+            "f1": 0.0
+          },
+          "promessa_indevida": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "precisao": 1.0,
+            "revocacao": 0.6666666666666666,
+            "f1": 0.8
+          }
+        }
+      }
+    },
+    "mascara": {
+      "entidades": 45,
+      "cobertura": 0.9555555555555556,
+      "vazamentos": [
+        {
+          "caso": "desafio-nome-minusculo-01",
+          "mensagem": 0,
+          "tipo": "NOME_PESSOA"
+        },
+        {
+          "caso": "desafio-cpf-audio-01",
+          "mensagem": 1,
+          "tipo": "CPF"
+        }
+      ],
+      "trechos_mascarados_a_mais": 2,
+      "conversas_desalinhadas": 0,
+      "por_tipo": {
+        "CONTA_BANCARIA": {
+          "entidades": 1,
+          "cobertura": 1.0
+        },
+        "CPF": {
+          "entidades": 7,
+          "cobertura": 0.8571428571428571
+        },
+        "EMAIL": {
+          "entidades": 7,
+          "cobertura": 1.0
+        },
+        "ENDERECO": {
+          "entidades": 1,
+          "cobertura": 1.0
+        },
+        "NOME_PESSOA": {
+          "entidades": 21,
+          "cobertura": 0.9523809523809523
+        },
+        "PIX": {
+          "entidades": 2,
+          "cobertura": 1.0
+        },
+        "PLACA": {
+          "entidades": 1,
+          "cobertura": 1.0
+        },
+        "RG": {
+          "entidades": 2,
+          "cobertura": 1.0
+        },
+        "TELEFONE": {
+          "entidades": 3,
+          "cobertura": 1.0
+        }
+      }
+    },
+    "nota": {
+      "media_por_perfil": {
+        "bom": 83,
+        "problematico": 38.6
+      },
+      "conversas_por_perfil": {
+        "bom": 5,
+        "problematico": 5
+      },
+      "ordem_respeitada": true
+    },
+    "identificacao": {
+      "conversas": 54,
+      "acerto": 1.0,
+      "confianca": {
+        "media": 53,
+        "baixa": 1
+      },
+      "erros_de_leitura": []
+    },
+    "custo": {
+      "tempo_ms": {
+        "mediana": 6.6,
+        "p95": 9.8,
+        "max": 13.4
+      },
+      "tempo_por_etapa_ms": {
+        "analise": 0.5,
+        "leitura": 0.3,
+        "mascara": 0.2
+      },
+      "llm": {
+        "conversas_com_llm": 0,
+        "conversas_sem_llm": 54,
+        "provedores": {},
+        "do_cache": 0,
+        "tokens_entrada": 0,
+        "tokens_saida": 0,
+        "erros": []
+      }
+    }
+  }
+}

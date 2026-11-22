@@ -3,7 +3,7 @@
 
 id: consorcio
 nome: Consórcio
-versao: 1
+versao: 2
 herda: generico
 # Fidelidade, troca e frete são do varejo: não valem para este setor.
 desativar: [condicoes-de-compra]
@@ -21,7 +21,8 @@ regras:
       quando o cliente será contemplado; prometer isso é propaganda enganosa e motivo frequente de
       reclamação e de devolução de valores na Justiça.
     padroes:
-      - "contempla\\w*( (e|esta|ta|fica))? garantid"
+      - "contempla\\w*,?( (e|esta|ta|fica))?,? garantid"
+      - "(em|ate|no maximo em|dentro de) (\\d+|um|dois|tres|quatro|cinco|seis|poucos) (dias|meses|mes) (voce |vc )?(e|sai|vai ser|sera|fica) contemplad"
       - "garant\\w*( que)?( (a|sua|tua|o|voce|vc|seu))* (contempla|sai contemplad|e contemplad|vai ser contemplad)"
       - "(vai ser|sera|sai|e|fica|vai sair) contemplad\\w* (ja |logo )?(no|na|em|ate|dentro de) (o )?(primeiro|segundo|terceiro|quarto|quinto|\\d+|poucos)"
       - "contemplad\\w* (com|na) (certeza|toda certeza)"
@@ -29,7 +30,9 @@ regras:
       - "em \\d+ (dias|meses) (voce )?(esta|ta|fica|sai) com a carta"
       - "(todo mundo|sempre) sai contemplad|sai rapidinho"
       - "no seu caso vai ser logo"
-      - "(lance|dando esse lance).{0,40}(nao tem erro|com certeza|garantid)"
+      - "(lance|dando esse lance).{0,40}(nao tem erro|com certeza|garantid|tiro e queda|e batata|sem erro)"
+      - "(em|daqui a?|dentro de) (\\d+|um|dois|tres|quatro|cinco|seis|poucos) (dias|meses|mes) (voce |vc |tu )?(ja )?(pega|recebe|esta com|ta com|sai com) (a |sua |tua |o |seu |teu )?(carta|credito|moto|carro|casa|imovel)"
+      - "(mes que vem|semana que vem|logo logo) (voce |vc |tu )?(ja )?(ta|esta|vai estar|fica|sai) (de|com) (a |o |sua |seu )?(moto|carro|casa|carta|credito)"
 
   - id: omissao-taxa
     tipo: informacao_enganosa
@@ -42,6 +45,7 @@ regras:
       - "taxa (de administracao )?(nao tem|nenhuma|zero)"
       - "(voce )?(so )?paga (so|somente|apenas) o (valor da carta|credito)"
       - "^nenhuma!? voce so paga"
+      - "taxa\\w*( de \\w+)?( e| eh| fica)? (quase nada|irrisori\\w*|simbolic\\w*|baixinh\\w*)"
     considera_negacao: false
 
   - id: igual-financiamento

@@ -312,10 +312,32 @@ _CONNECTORS = frozenset({"da", "de", "do", "das", "dos", "e"})
 _NAME = r"[A-ZÀ-Ý][a-zà-ÿ]+(?:[\s](?:(?:d[aoe]s?|e)\s+)?[A-ZÀ-Ý][a-zà-ÿ]+){0,5}"
 _NAME_TRIGGER_RE = re.compile(
     r"(?i:\b(?:meu nome [eé]|meu nome eh|me chamo|sou (?:o|a)|aqui [eé] (?:o|a)|aqui eh (?:o|a)"
-    r"|fal(?:ar|o|a) com (?:o|a)|chamar (?:o|a))\s+(?:(?:sr|sra|srta|dr|dra|seu|dona)\.?\s+)?)"
+    r"|fal(?:ar|o|a) com (?:o|a)|chamar (?:o|a)"
+    r"|(?:meu|minha) (?:esposa|esposo|marido|mulher|namorad[oa]|filh[oa]|m[aã]e|pai|irm[aã]o?"
+    r"|s[oó]ci[oa]|sogr[oa]|cunhad[oa]|prim[oa]|ti[oa]|av[oóô]),?)"
+    r"\s+(?:(?:sr|sra|srta|dr|dra|seu|dona)\.?\s+)?)"
     r"(" + _NAME + r")"
 )
 _HONORIFIC_RE = re.compile(r"\b(?:Sr|Sra|Srta|Dr|Dra|sr|sra|srta|dr|dra)\.?\s+(" + _NAME + r")")
+#: No WhatsApp muita gente se apresenta em minúsculas ("me chamo jéssica teixeira ferreira").
+#: Só com os gatilhos de quem diz o próprio nome, que são inequívocos; nome de terceiro em
+#: minúsculas fica com o NER.
+_LOWER_NAME = r"[a-zà-ÿ]{2,}(?:\s+(?:d[aoe]s?\s+)?[a-zà-ÿ]{2,}){0,4}"
+_SELF_NAME_RE = re.compile(
+    r"(?i:\b(?:meu nome [eé]|meu nome eh|me chamo|(?:pode|podem) me chamar de|me chama de)\s+)"
+    r"(" + _LOWER_NAME + r")"
+)
+#: Palavras comuns que encerram o nome digitado em minúsculas ("me chamo ana e queria saber").
+_NAME_STOP_WORDS = words(
+    """
+    e mas pode podes queria quero gostaria preciso tenho to tô estou sou aqui ai prazer
+    pra para por que q tudo bem ok blz beleza obrigado obrigada vlw valeu sim nao ja hoje
+    ontem amanha agora entao tipo ne kkk kkkk rs rsrs haha hahaha bom boa dia tarde noite
+    do da de com no na em um uma meu minha seu sua o a os as vi vim li pq porque pois vc voce
+    vcs tb tbm tambem msg so mesmo gente muito bastante meio super mais menos comum simples
+    facil dificil grande pequeno estranho diferente igual complicado esse essa este esta isso
+    """
+)
 
 
 def _fold(text: str) -> str:
@@ -335,6 +357,20 @@ def _trim_name(value: str) -> str:
     return " ".join(kept)
 
 
+def _trim_lower_name(value: str) -> str:
+    kept: list[str] = []
+    for word in value.split():
+        folded = _fold(word)
+        if folded in _NAME_STOP_WORDS and not (kept and folded in _CONNECTORS):
+            break
+        if folded in _NOT_NAME_WORDS:
+            break
+        kept.append(word)
+    while kept and _fold(kept[-1]) in _CONNECTORS:
+        kept.pop()
+    return " ".join(kept)
+
+
 def _detect_names_by_context(text: str) -> Iterable[PiiSpan]:
     for pattern in (_NAME_TRIGGER_RE, _HONORIFIC_RE):
         for match in pattern.finditer(text):
@@ -343,6 +379,14 @@ def _detect_names_by_context(text: str) -> Iterable[PiiSpan]:
                 continue
             start = match.start(1)
             yield PiiSpan(T.NOME_PESSOA, start, start + len(name), name)
+    for match in _SELF_NAME_RE.finditer(text):
+        if match.group(1)[:1].isupper():
+            continue  # já coberto pelo gatilho com maiúscula
+        name = _trim_lower_name(match.group(1))
+        if len(name) < 3:
+            continue
+        start = match.start(1)
+        yield PiiSpan(T.NOME_PESSOA, start, start + len(name), name)
 
 
 _NAME_CLEAN_RE = re.compile(r"[^\wÀ-ÿ\s'\-]|[\d_]")

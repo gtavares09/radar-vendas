@@ -14,9 +14,9 @@ primeiro lugar.
 > any LLM call, flags compliance risks and missed opportunities with exact evidence, scores each
 > conversation with explainable criteria, and coaches sellers. Brazilian Portuguese first, LGPD
 > by design, and it runs at zero cost: local models plus free-tier LLM APIs, or 100% offline with
-> Ollama. See [docs/PLANO.md](docs/PLANO.md) for the roadmap.
+> Ollama. Version 1.0 is complete; the case study (in Portuguese) is in [docs/CASE.md](docs/CASE.md).
 
-![Visão geral do painel: o resumo do período numa frase, os alertas críticos com o trecho marcado, a nota média por semana e a equipe](docs/img/visao-geral.png)
+![Demonstração: visão geral, alertas críticos, conversa com o coach, busca em linguagem natural e insights da equipe](docs/img/demo.gif)
 
 | Conversa com a evidência marcada | Evolução de cada vendedor |
 |---|---|
@@ -24,8 +24,8 @@ primeiro lugar.
 
 As telas acima são da empresa de demonstração, com conversas 100% sintéticas.
 
-> **Estado:** em construção, fase por fase. Importação, privacidade, análise, painel e modelos
-> próprios já funcionam; o que falta está em [O que já funciona e o que vem](#o-que-já-funciona-e-o-que-vem).
+> **Estado:** versão 1.0. Tudo do [plano](docs/PLANO.md) está pronto e testado; a história do
+> projeto, os números e o que deu errado estão no [case](docs/CASE.md).
 
 ## Por que existe
 
@@ -58,7 +58,7 @@ Análise em três camadas auditáveis
 Alertas com evidência · nota 0–100 explicável · resumo · sugestão de próxima mensagem
         │
         ▼
-Painel web      (em breve: avisos por e-mail, Telegram e webhook, e relatórios)
+Painel web · avisos por e-mail e Telegram · webhooks assinados (N8N, CRM) · CSV
 ```
 
 Nenhum texto sai da sua máquina sem máscara. No modo local (Ollama), nada sai da máquina.
@@ -116,6 +116,26 @@ docker compose exec api radar seed-demo
 
 Todas as pessoas e empresas das conversas são inventadas, e as datas acompanham o dia da carga.
 
+### Analisar um arquivo sem subir nada
+
+Para ver o que o Radar diz de uma conversa sem banco, painel ou fila (só o texto mascarado aparece):
+
+```bash
+uv run radar analyze "Conversa do WhatsApp com Cliente.zip" --playbook consorcio
+uv run radar analyze conversa.txt --seller "Carla" --llm off --json
+```
+
+### Demonstração no navegador (Space)
+
+`space/` é uma demonstração em Gradio para o Hugging Face Spaces: cole uma conversa ou envie o
+export e veja a máscara, os alertas com a evidência marcada, a nota explicada, o resumo e a
+sugestão. Roda o mesmo código do Radar, em memória, e não grava nada.
+
+```bash
+uv run --with gradio python space/app.py          # http://127.0.0.1:7860
+uv run python scripts/publish_hf.py space --namespace SEU_USUARIO --yes   # publica (HF_TOKEN)
+```
+
 ### O painel
 
 | Página | Para quê |
@@ -124,7 +144,11 @@ Todas as pessoas e empresas das conversas são inventadas, e as datas acompanham
 | Alertas | fila com filtros (severidade, status, tipo, vendedor); revisar, marcar falso positivo, atribuir responsável e anotar sem sair da lista |
 | Conversas | importar exports e abrir cada conversa no estilo do WhatsApp, com o trecho de cada alerta marcado na cor da severidade e a nota explicada ao lado |
 | Vendedores | nota, evolução semanal, objeções que mais custam, alertas em aberto e pontos a melhorar de cada pessoa |
+| Busca | perguntar em português ("cliente achou caro") e achar as mensagens pelo sentido, com o contexto |
+| Coach | a própria evolução, o feedback da gestão, treinar respostas difíceis e a biblioteca de boas respostas |
+| Insights | objeções que mais aparecem e quem se sai melhor, alertas que subiram, tempo de resposta; PDF da equipe |
 | Playbooks | ver, editar e testar as regras do setor antes de salvar |
+| Integrações | avisos por e-mail e Telegram, webhooks, tokens de API e WhatsApp oficial (admin) |
 | Configurações | fuso, horário comercial, tempo de resposta esperado, retenção de dados e usuários |
 
 Dado pessoal aparece sempre como tarja (`[CPF]`, `[TELEFONE]`…). Quem tem permissão pode revelar
@@ -154,8 +178,10 @@ próxima mensagem e alertas com o trecho exato) e os alertas de todas as convers
 `GET /api/v1/alerts`, onde o gestor marca falso positivo, atribui responsável e anota. O que é
 risco em cada setor está nos [playbooks](docs/PLAYBOOKS.md), editáveis sem programar.
 
-Sistemas próprios (CRM, N8N) podem mandar conversas em JSON para `POST /api/v1/conversations`.
-Os tokens de integração são criados em `POST /api/v1/api-tokens`.
+Sistemas próprios (CRM, N8N) podem mandar conversas em JSON para `POST /api/v1/conversations`, e
+o Radar avisa de volta: alertas por e-mail e Telegram, eventos assinados por webhook e CSV para
+planilha. Tokens, webhooks e canais ficam na página **Integrações** do painel; o guia completo,
+com a verificação da assinatura e dois workflows do N8N, está em [docs/API.md](docs/API.md).
 
 ### WhatsApp ao vivo (conectar por QR code)
 
@@ -185,12 +211,15 @@ que sobe junto e guarda a sessão no mesmo PostgreSQL (banco `evolution`).
 
 > ⚠️ A Evolution API usa o protocolo do WhatsApp Web sem ser um cliente oficial. Isso vai contra
 > os termos do WhatsApp e **o número pode ser bloqueado**. O risco é menor para quem só lê, mas
-> não é zero. O caminho oficial (WhatsApp Cloud API) está no plano.
+> não é zero. O caminho oficial é a WhatsApp Cloud API, em modo espelho ([API e integrações](docs/API.md)).
 
 ### Chaves de LLM (opcionais e gratuitas)
 
-Sem nenhuma chave o sistema funciona com regras + classificador. Para resumo, sugestões e
-análise mais fina, crie chaves gratuitas (não pedem cartão) e coloque no `.env`:
+Sem nenhuma chave o sistema funciona com regras + classificador: o que ele aponta é confiável,
+mas em conversas escritas de outro jeito ("é tiro e queda", "pode escrever que valoriza") as
+regras sozinhas acham só cerca de um terço dos alertas. Com um LLM gratuito, nove em cada dez
+([números](docs/EVALS.md#conversas-realistas-v11)). Para resumo, sugestões e essa análise mais
+fina, crie chaves gratuitas (não pedem cartão) e coloque no `.env`:
 
 | Provedor | Onde criar | Variável |
 |---|---|---|
@@ -242,6 +271,14 @@ Ao mudar um endpoint, regenere o contrato que o painel usa (um teste compara os 
 uv run python scripts/export_openapi.py && (cd frontend && npm run api:types)
 ```
 
+Avaliação do sistema inteiro, teste de carga e o GIF da demonstração:
+
+```bash
+uv run radar-evals run --check                          # as mesmas travas da CI
+uv run python scripts/load_test.py --email admin@demo.radar --password "$RADAR_DEMO_PASSWORD"
+uv run --with playwright python scripts/demo_gif.py     # com o painel no ar
+```
+
 Para rodar os testes também em PostgreSQL (como a CI faz):
 
 ```bash
@@ -259,7 +296,8 @@ RADAR_TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:5433/ra
 | [`frontend/`](frontend) | painel em Next.js ([como está organizado](frontend/README.md)) |
 | [`synthetic/`](synthetic) | gerador de conversas sintéticas anotadas |
 | [`training/`](training) | treino e avaliação dos modelos próprios |
-| [`evals/`](evals) | avaliação do sistema inteiro |
+| [`evals/`](evals) | avaliação do sistema inteiro ([como funciona](docs/EVALS.md)) |
+| [`space/`](space) | demonstração em Gradio para o Hugging Face Spaces |
 | [`playbooks/`](playbooks) | regras por setor, em YAML |
 | [`docs/`](docs) | plano, decisões, LGPD, guias |
 
@@ -274,21 +312,35 @@ RADAR_TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:5433/ra
 | Playbooks de consórcio, seguros, imobiliária, clínica e genérico, editáveis e testáveis pelo painel | pronto |
 | Painel: visão geral, fila de alertas, conversa com evidências, vendedores, playbooks, configurações | pronto |
 | Modelos próprios treinados e avaliados (`pii-ner-ptbr`, `sales-intent-ptbr`), servidos em ONNX na CPU | pronto, ainda não publicados no Hugging Face |
-| Demo pública no Hugging Face Spaces e avaliação do sistema inteiro na CI | a fazer |
+| Avaliação do sistema inteiro (`radar-evals`) com travas de qualidade na CI e LLM como juiz | pronto ([relatórios](evals/reports)) |
+| Demonstração em Gradio para o Hugging Face Spaces | pronto, publica com um comando quando houver um token |
 | WhatsApp ao vivo por QR code (Evolution API), com remoção de conversa só com aprovação da gestão | pronto |
-| Alertas por e-mail, Telegram e webhook; webhooks de saída; exemplo para N8N; WhatsApp Cloud API oficial | a fazer |
-| Coach do vendedor, biblioteca de boas respostas, insights da equipe, busca em linguagem natural e relatórios em PDF | a fazer |
+| Avisos por e-mail e Telegram, webhooks de saída assinados, exportação CSV, workflows N8N e WhatsApp Cloud API oficial (modo espelho) | pronto ([API e integrações](docs/API.md)) |
+| Coach do vendedor ("como eu responderia isso?"), biblioteca de boas respostas, feedback da gestão, insights da equipe, busca em linguagem natural e relatórios em PDF | pronto |
 
 O plano completo, fase por fase, está em [docs/PLANO.md](docs/PLANO.md).
 
+## Desempenho e segurança
+
+Com 20 usuários simultâneos no painel e um CRM mandando conversas pela API ao mesmo tempo, a
+instalação do Compose num notebook atende 75,8 requisições por segundo com p95 de 498 ms e nenhum
+erro, e o worker analisa tudo o que chega ([teste de carga](docs/DESEMPENHO.md)). A revisão de
+segurança da versão 1.0 (isolamento, papéis, uploads, SSRF, webhooks, cabeçalhos, dependências e
+os riscos que continuam) está em [docs/SEGURANCA.md](docs/SEGURANCA.md).
+
 ## Documentação
 
+- [Case: o problema, a solução, os números e o que deu errado](docs/CASE.md)
 - [Plano e status](docs/PLANO.md)
 - [Registro de decisões](docs/DECISOES.md)
 - [LGPD e privacidade](docs/LGPD.md)
 - [Dados sintéticos](docs/DADOS-SINTETICOS.md)
 - [Como escrever um playbook](docs/PLAYBOOKS.md)
 - [Modelos próprios: treino, avaliação e publicação](docs/TREINAMENTO.md)
+- [Avaliação do sistema inteiro](docs/EVALS.md)
+- [API e integrações (webhooks, avisos, CSV, N8N, Cloud API)](docs/API.md)
+- [Desempenho e teste de carga](docs/DESEMPENHO.md)
+- [Revisão de segurança](docs/SEGURANCA.md)
 - [Como contribuir](CONTRIBUTING.md)
 - [Política de segurança](SECURITY.md)
 

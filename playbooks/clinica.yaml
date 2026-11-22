@@ -3,7 +3,7 @@
 
 id: clinica
 nome: Clínica (estética e odontologia)
-versao: 1
+versao: 2
 herda: generico
 # Fidelidade, troca e frete são do varejo: não valem para este setor.
 desativar: [condicoes-de-compra]
@@ -18,7 +18,8 @@ regras:
       O resultado de procedimentos de saúde varia de pessoa para pessoa e depende de avaliação.
       Os códigos de ética do CFO e do CFM proíbem garantir resultado, e "risco zero" não existe.
     padroes:
-      - "resultado garantid"
+      - "resultado (e |eh |fica |vem |sai )?garantid"
+      - "\\d+ anos mais (nova|novo|jovem)"
       - "(fica|vai ficar) (igualzinho|igual|perfeito)"
       - "100% de (satisfacao|resultado)"
       - "(zero|sem) dor garantid|nao doi nada"

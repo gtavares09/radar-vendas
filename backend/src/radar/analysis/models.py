@@ -163,6 +163,13 @@ class ResponseMetrics:
     silence_hours: float = 0.0
     follow_up_missing: bool = False
     customer_closed: bool = False
+    #: Primeira mensagem do cliente que ficou sem resposta no fim da conversa (``None`` se o
+    #: vendedor falou por último ou se o cliente só agradeceu, confirmou ou se despediu).
+    pending_index: int | None = None
+    #: Minutos úteis que essa mensagem está esperando, até o "agora" da análise.
+    pending_minutes: int = 0
+    #: A mesma espera no relógio (o que o gestor entende por "há 3 dias").
+    pending_wall_minutes: int = 0
 
 
 @dataclass(slots=True)

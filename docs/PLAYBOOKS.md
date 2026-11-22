@@ -52,7 +52,7 @@ criterios_nota:                    # pesos da nota (precisam somar 100)
   transparencia: 10
   conducao: 10
 teto_com_critico: 59               # nota máxima de conversa com alerta crítico
-limite_demora_minutos: 60          # minutos úteis para virar alerta de demora
+limite_demora_minutos: 60          # minutos úteis para virar alerta de demora (e de cliente sem resposta)
 severidades:                       # muda a severidade de qualquer tipo de alerta
   demora_resposta: atencao
 ```
@@ -62,10 +62,15 @@ severidades:                       # muda a severidade de qualquer tipo de alert
 | Quem escreve | Tipo | Vira |
 |---|---|---|
 | vendedor | `promessa_indevida`, `informacao_enganosa`, `pressao_abusiva`, `pagamento_fora_canal`, `linguagem_inadequada`, `dados_pessoais_indevidos` | alerta, com a severidade da regra |
-| cliente | `objecao_preco`, `objecao_confianca`, `objecao_prazo`, `objecao_vou_pensar`, `objecao_concorrente`, `objecao_cancelamento`, `pedido_cliente`, `sinal_compra` | rótulo da mensagem; vira alerta se ficar sem resposta (objeção sem resposta, pedido pendente, sinal de compra ignorado) |
+| cliente | `objecao_preco`, `objecao_confianca`, `objecao_prazo`, `objecao_vou_pensar`, `objecao_concorrente`, `objecao_cancelamento`, `pedido_cliente`, `sinal_compra` | rótulo da mensagem; vira alerta se ficar sem resposta (objeção sem resposta, pedido pendente, sinal de compra ignorado). Uma mensagem vira no máximo um desses alertas |
 
 A regra só olha mensagens de quem ela trata: uma regra de risco nunca dispara numa mensagem do
 cliente.
+
+Alguns alertas não vêm de regra, e sim das métricas de tempo: **demora na resposta**, **cliente
+sem resposta** (a conversa terminou com o cliente esperando mais que `limite_demora_minutos` de
+horário comercial), **follow-up ausente** e **lead esfriando**. A sugestão de próxima mensagem do
+LLM passa pelas regras de risco do playbook: se prometer o que ele proíbe, é descartada.
 
 ## Como as regras evitam falso alarme
 

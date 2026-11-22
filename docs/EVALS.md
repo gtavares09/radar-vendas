@@ -1,0 +1,141 @@
+# Avaliação do sistema inteiro (`radar-evals`)
+
+Os relatórios de [`training/reports/`](../training/reports) medem cada modelo sozinho. Aqui a
+pergunta é outra: **o Radar inteiro, do export do WhatsApp até o alerta na fila, acerta?** Cada
+conversa passa pelo caminho real — export (Android/iPhone, português/inglês) → parser →
+identificação de vendedor e cliente → máscara → regras, classificador, métricas e LLM → fusão e
+nota — pelo mesmo código do worker, só que em memória (`radar.offline`).
+
+```bash
+uv run radar-evals run                         # suíte ci: 54 conversas, sem rede, ~1 s
+uv run radar-evals run --suite completa        # + 100 conversas do split de teste
+uv run radar-evals run --llm cloud --judge     # com LLM (chaves no .env) e LLM como juiz
+uv run radar-evals run --check                 # código 1 se alguma trava de qualidade falhar
+```
+
+O relatório sai em `evals/reports/<suíte>.md` (e `.json` com tudo). Os versionados no
+repositório são [`ci.md`](../evals/reports/ci.md) (como a CI roda) e
+[`ci-llm.md`](../evals/reports/ci-llm.md) (com LLM gratuito e juiz).
+
+## Conjuntos
+
+| Grupo | Conversas | O que testa |
+|---|---|---|
+| `desafio` | 20, escritas à mão | negação ("não posso garantir a contemplação"), citação de concorrente, promessa disfarçada, injeção de instrução, nome em minúsculas, números que não são dado pessoal, CPF falado em áudio |
+| `amostras` | 10 (`data/samples/synthetic`) | uma conversa com vendedor problemático e uma com vendedor bom em cada setor |
+| `realistas` | 16, escritas à mão | o jeito de quem escreve no WhatsApp (abreviação, gíria, sem acento), com horário de verdade: promessa com gíria ("é tiro e queda"), taxa minimizada, cliente esperando resposta, vendedor que só diz "oi" três dias depois. Usadas para ajustar as regras da v1.1 |
+| `realistas-validacao` | 8, escritas à mão depois do ajuste | o mesmo tipo de conversa, **nunca usado para mexer em regra**: é o número honesto de como as regras generalizam |
+| `teste` | 100 por padrão (suíte `completa`) | split de teste do gerador sintético: famílias de template que o treino dos modelos nunca viu, semente fixa |
+
+As conversas realistas ficam em
+[`evals/src/radar_evals/realistas.yaml`](../evals/src/radar_evals/realistas.yaml), com a resposta
+certa anotada à mão.
+
+Tudo é sintético. O gerador sabe a resposta certa de cada conversa (alertas esperados, dados
+pessoais com posição, perfil do vendedor), porque ela nasce junto com o texto
+([DADOS-SINTETICOS.md](DADOS-SINTETICOS.md)).
+
+## Métricas
+
+- **Alertas por conversa**: o tipo de alerta aparece na conversa ou não — é o que o gestor vê na
+  fila. Precisão, revocação e F1, no geral, por grupo, por tipo e só dos críticos.
+- **Alertas por mensagem**: tipo e mensagem de evidência batem exatamente.
+- **Alertas críticos falsos**: listados um a um. No desafio, a meta é zero.
+- **Máscara**: fração das entidades anotadas que ficaram inteiras debaixo de alguma tarja,
+  qualquer que seja o tipo dado pelo detector (um PIX mascarado como telefone está protegido), as
+  que escaparam e o que foi mascarado sem ser dado pessoal.
+- **Nota**: média por perfil de vendedor; a do bom tem de ser maior que a do médio, que tem de ser
+  maior que a do problemático.
+- **Identificação**: em quantas conversas o Radar acertou quem é o vendedor sem ajuda.
+- **Tempo e custo**: tempo por conversa (mediana, p95, máximo) e por etapa; provedor de LLM usado,
+  tokens de entrada e saída e respostas do cache.
+- **LLM como juiz** (`--judge`): um segundo LLM dá nota de 1 a 5 para fidelidade do resumo,
+  utilidade e conformidade da sugestão, clareza e pertinência dos alertas. O juiz recebe a
+  conversa **mascarada** e usa outra ordem de provedores (Gemini primeiro), para não ser o mesmo
+  modelo corrigindo a própria prova.
+
+## Travas de qualidade na CI
+
+A CI roda `radar-evals run --suite ci --check` sem LLM e sem os modelos próprios, publica o
+relatório no resumo da execução e falha se alguma trava não passar:
+
+| Trava | Limite |
+|---|---|
+| cobertura da máscara (só regex) | ≥ 92% |
+| conversas lidas diferente do gerado | 0 |
+| exports recusados pelo parser | 0 |
+| vendedor e cliente identificados | ≥ 90% |
+| alertas críticos falsos no desafio | 0 |
+| alertas críticos falsos nas conversas realistas de validação | 0 |
+| revocação dos alertas nas conversas realistas de validação | ≥ 30% |
+| revocação dos alertas críticos | ≥ 60% |
+| F1 dos alertas por conversa | ≥ 0,75 |
+| precisão dos alertas por conversa | ≥ 90% |
+| nota: bom > médio > problemático | sempre |
+
+Os limites são os valores medidos na versão 1.0 menos uma folga pequena. Subir um limite é bem-vindo
+quando o sistema melhora; baixar pede justificativa no pull request.
+
+## O que os números mostraram (e o que mudou por causa deles)
+
+Medido na versão 1.0 (detalhes nos relatórios):
+
+- **Sem LLM e sem modelos**, os alertas têm precisão de 100% e revocação de 69% na suíte `ci`
+  (83% na `completa`). As regras não erram o que pegam, mas perdem paráfrases ("n precisa pagar
+  ITBI", "sinistro aprovado com ctz") — exatamente o que o LLM e o classificador cobrem.
+- **Com LLM gratuito**, a revocação sobe para 94%. O primeiro resultado trouxe uma precisão de 73%,
+  quase toda de "pedido sem resposta" e "sinal de compra ignorado" falsos, e alertas críticos
+  apontados só pelo LLM em frases inofensivas ("a nossa é melhor"). Problemas reais apareceram: o
+  LLM às vezes atribuía um pedido a uma mensagem **do vendedor**, dizia "não atendido" quando o
+  vendedor tinha mandado o orçamento na mensagem seguinte e reclassificava com outro tipo a frase
+  que a regra já tinha marcado. A fusão agora descarta pedido e sinal fora de mensagem do cliente,
+  não aceita "não atendido" quando há entrega logo depois, mantém um alerta de risco por mensagem
+  e o prompt define melhor "informação enganosa" e "dado pessoal indevido". Depois disso, a
+  precisão ficou entre 79% e 91% conforme a execução (o modelo gratuito varia), e entre 91% e 100%
+  nos alertas críticos; na execução da versão 1.0, 91% de precisão, 94% de revocação e nenhum
+  crítico falso. "Pedido sem resposta" continua sendo o alerta mais ruidoso com LLM.
+- **Objeção sem resposta** sem LLM tinha revocação zero: qualquer mensagem do vendedor contava
+  como resposta, inclusive "me passa seu CPF". Pedido de dados, "ok" e despedida deixaram de contar.
+- **Máscara só com regex** subiu de 88% para 94% no desafio + amostras: nome completo digitado em
+  minúsculas depois de "me chamo" e nome de parente ("fala com minha esposa, Fulana") passaram a
+  ser mascarados. O que ainda escapa sem o NER próprio é nome de terceiro em minúsculas e CPF
+  ditado por extenso num áudio; com o `pii-ner-ptbr`, 100% das entidades do teste ficam cobertas
+  ([relatório do modelo](../training/reports/pii-ner-ptbr.md)).
+
+## Conversas realistas (v1.1)
+
+Na conferência de 2026-11-22, conversas escritas à mão no jeito do WhatsApp de verdade mostraram
+que os números acima são otimistas: as regras da 1.0 acharam só um terço dos alertas. Por conversa:
+
+| Grupo | Regras da 1.0 | Regras da 1.1 | 1.1 com LLM gratuito |
+|---|---|---|---|
+| `realistas` (ajuste) | precisão 100%, revocação 33% | 100% / 100% (ajustadas nele: não vale como medida) | 93% / 93%, todos os críticos |
+| `realistas-validacao` | precisão 100%, revocação 18% | **100% / 36%** | **77% / 91%**, todos os críticos (1 crítico a mais) |
+
+O que mudou na 1.1 ([D66–D69](DECISOES.md)): alerta de cliente esperando resposta, reavaliação
+das conversas ao vivo paradas, um alerta de oportunidade por mensagem, "oi" e "depois te mando"
+deixaram de contar como resposta, sugestão do LLM conferida pelas regras e padrões novos nos
+playbooks (promessa com gíria, taxa "quase nada", ofensa a concorrente e a cliente, pressão com
+"corre que tem 3 pessoas", pedidos de foto, planta, matrícula e preço, "eu levo", "quero marcar").
+Nos grupos antigos nada piorou (desafio, amostras e o split de teste do gerador seguem com 100% de
+precisão).
+
+A leitura: **sem LLM, o Radar acerta o que aponta, mas perde a maior parte do que é dito de outro
+jeito.** Para uso real, o LLM gratuito (ou o Ollama local) é o que faz a análise ficar boa; as
+regras garantem o mínimo auditável e a nota quando o LLM falta.
+
+O relatório [`ci-llm.md`](../evals/reports/ci-llm.md) ainda é o da 1.0 (o prompt mudou na 1.1);
+os números com LLM da tabela acima foram medidos com Groq e Gemini sem o juiz. Para atualizar:
+`uv run radar-evals run --llm cloud --judge --name ci-llm`.
+
+## Limitações
+
+- O conjunto é sintético: mede generalização entre templates, não o mundo real. Precisão de 100%
+  das regras é um teto otimista.
+- O desafio é pequeno (20 conversas) e foi escrito por quem escreveu as regras. As conversas
+  realistas também: a validação foi escrita depois do ajuste, sem mexer em regra por causa dela,
+  mas por quem conhecia as regras. Conversas reais (com consentimento) continuam sendo a medida
+  que falta.
+- O LLM como juiz tende a ser generoso; ele serve para pegar regressões grandes (resumo
+  inventando valores, sugestão prometendo o proibido), não para comparar modelos parecidos.
+- O plano gratuito dos provedores muda; tempo e tokens variam com a carga deles.

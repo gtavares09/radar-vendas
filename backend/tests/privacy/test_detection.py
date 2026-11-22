@@ -228,6 +228,18 @@ def test_endereco(text: str, expected: list[tuple[str, str]]):
         ("aqui é o João Pedro da Consórcio Bom", [("NOME_PESSOA", "João Pedro")]),
         ("meu nome é muito comum", []),
         ("sou a favor", []),
+        # Em minúsculas, só quando a pessoa diz o próprio nome; para na primeira palavra comum.
+        ("me chamo jéssica teixeira ferreira", [("NOME_PESSOA", "jéssica teixeira ferreira")]),
+        ("meu nome é joão da silva, tudo bem?", [("NOME_PESSOA", "joão da silva")]),
+        ("Me chamo ana e queria saber do plano", [("NOME_PESSOA", "ana")]),
+        ("pode me chamar de bia", [("NOME_PESSOA", "bia")]),
+        ("pode me chamar de bruna pq vi o anúncio", [("NOME_PESSOA", "bruna")]),
+        ("meu nome é esse mesmo", []),
+        (
+            "Se precisar fala com minha esposa, Diego Mendes, no fixo",
+            [("NOME_PESSOA", "Diego Mendes")],
+        ),
+        ("meu marido Carlos que decide", [("NOME_PESSOA", "Carlos")]),
     ],
 )
 def test_nome_por_contexto(text: str, expected: list[tuple[str, str]]):

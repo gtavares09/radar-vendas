@@ -1,4 +1,5 @@
 import { Mic } from "lucide-react";
+import type { ReactNode } from "react";
 
 import type { Schemas } from "@/lib/api/client";
 import { formatTime } from "@/lib/format";
@@ -27,10 +28,13 @@ export function MessageBubble({
   message,
   evidence = [],
   highlighted = false,
+  actions,
 }: {
   message: Message;
   evidence?: EvidenceRange[];
   highlighted?: boolean;
+  /** Ações discretas embaixo da bolha (coach). */
+  actions?: ReactNode;
 }) {
   const seller = message.sender_role === "vendedor";
   const pii = (message.pii_spans ?? []) as PiiSpan[];
@@ -70,6 +74,7 @@ export function MessageBubble({
           {message.edited ? "editada, " : ""}
           {formatTime(message.sent_at)}
         </p>
+        {actions ? <div className="-mx-1 mt-0.5 flex flex-wrap gap-1 border-t border-black/5 pt-1">{actions}</div> : null}
       </article>
     </div>
   );

@@ -70,6 +70,11 @@ art. 11 com cuidado.
 | WhatsApp conectado: contatos que deixaram de ser capturados | `whatsapp_ignored_contacts` | só HMAC, nunca o telefone | com a conexão |
 | Arquivo enviado (zip/txt) | `RADAR_DATA_DIR/uploads/` | — | assim que é processado |
 | Trilha de auditoria | `audit_logs` | sem dado pessoal de clientes | não é apagada pela API |
+| Vetores da busca | `message_embeddings` | calculados só do texto mascarado | com a conversa (ou a mensagem) |
+| Feedback da gestão ao vendedor | `coach_notes` | mascarado ao ser gravado | com a conversa |
+| Biblioteca de boas respostas | `answer_examples` | cópia do texto **mascarado** da situação e da resposta | quando a gestão tira da biblioteca |
+| Webhooks: segredo e entregas | `webhook_endpoints`, `webhook_deliveries` | segredo cifrado; o corpo só tem texto mascarado e pseudônimo | com o webhook |
+| Canais de alerta (e-mails, chat do Telegram) | `notification_channels` | cifrado | quando o canal é excluído |
 
 Princípios aplicados (art. 6º):
 

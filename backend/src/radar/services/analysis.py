@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import hashlib
 import time
+import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import cache
 from typing import Any
 
@@ -26,13 +27,14 @@ from radar.analysis import (
 )
 from radar.analysis.llm_analyzer import RouterAnalyzer
 from radar.analysis.models import MessageClassifier
-from radar.config import Settings
+from radar.config import Settings, get_settings
 from radar.db.models import Alert, Analysis, Conversation, Message, Tenant, TenantPlaybook
+from radar.db.session import session_scope
 from radar.llm import LLMRouter, build_router
 from radar.logs import get_logger
 from radar.playbooks import Playbook, PlaybookError, parse_playbook, read_builtin
 from radar.services.ingestion import tenant_timezone
-from radar.taxonomy import AlertStatus, ImportSource, SenderRole, Severity
+from radar.taxonomy import AlertStatus, ConversationStatus, ImportSource, SenderRole, Severity
 
 log = get_logger(__name__)
 
@@ -60,6 +62,15 @@ def _router_for(mode: str) -> LLMRouter | None:
 def llm_mode(tenant: Tenant, settings: Settings) -> str:
     chosen = tenant.get_settings().llm_mode
     return settings.llm_mode if chosen == "herdar" else chosen
+
+
+def get_router(mode: str) -> LLMRouter | None:
+    """Roteador de LLM do modo (respeita a troca feita em testes); ``None`` sem LLM."""
+    if _has_override:
+        return _router_override
+    if mode == "off":
+        return None
+    return _router_for(mode)
 
 
 def get_analyzer(mode: str, settings: Settings) -> RouterAnalyzer | None:
@@ -178,7 +189,8 @@ def save_analysis(
     playbook: Playbook,
     playbook_version: int,
     duration_ms: int,
-) -> Analysis:
+) -> tuple[Analysis, list[Alert]]:
+    """Grava a análise e os alertas. Devolve também os alertas que não existiam (para avisar)."""
     db.execute(
         update(Analysis)
         .where(Analysis.conversation_id == conversation.id, Analysis.is_current.is_(True))
@@ -215,6 +227,8 @@ def save_analysis(
                 "max_reply_minutes": result.metrics.max_reply_minutes,
                 "silence_hours": round(result.metrics.silence_hours, 1),
                 "follow_up_missing": result.metrics.follow_up_missing,
+                "pending_index": result.metrics.pending_index,
+                "pending_minutes": result.metrics.pending_minutes,
             },
             "message_labels": {str(k): v for k, v in result.message_labels.items()},
             "discarded": result.discarded,
@@ -237,6 +251,7 @@ def save_analysis(
         for alert in db.scalars(select(Alert).where(Alert.conversation_id == conversation.id))
     }
     seen: set[str] = set()
+    created: list[Alert] = []
     for finding in result.findings:
         message = rows[finding.message_index] if finding.message_index is not None else None
         fingerprint = _fingerprint(finding.type, message)
@@ -252,6 +267,7 @@ def save_analysis(
                 status=AlertStatus.ABERTO,
             )
             db.add(alert)
+            created.append(alert)
         alert.analysis_id = analysis.id
         alert.message_id = message.id if message is not None else None
         alert.seller_id = conversation.seller_id
@@ -271,12 +287,14 @@ def save_analysis(
     conversation.score = result.score
     conversation.analyzed_at = datetime.now(UTC)
     refresh_alert_summary(db, conversation)
-    return analysis
+    return analysis, created
 
 
 def analysis_stage(
-    db: Session, conversation: Conversation, settings: Settings
+    db: Session, conversation: Conversation, settings: Settings, *, quiet: bool = False
 ) -> dict[str, Any] | None:
+    """Analisa e grava. ``quiet``: reavaliação periódica; só avisa (webhooks, canais) se a nota
+    mudou ou surgiu alerta novo, para não repetir "análise concluída" a cada checagem."""
     tenant = db.get(Tenant, conversation.tenant_id)
     if tenant is None:
         return None
@@ -284,6 +302,7 @@ def analysis_stage(
     conversation_input, rows = build_input(db, conversation, tenant, playbook)
     if not conversation_input.messages:
         return None
+    previous_score = conversation.score
     started = time.perf_counter()
     result = analyze_conversation(
         conversation_input,
@@ -291,7 +310,12 @@ def analysis_stage(
         classifier=get_classifier(),
     )
     duration = int((time.perf_counter() - started) * 1000)
-    save_analysis(db, conversation, result, rows, playbook, version, duration)
+    analysis, created = save_analysis(db, conversation, result, rows, playbook, version, duration)
+    db.commit()
+    from radar.services.events import publish_analysis
+
+    if not quiet or created or result.score != previous_score:
+        publish_analysis(db, conversation, analysis, created, settings)
     if result.llm_error:
         log.warning(
             "analise_sem_llm", conversation_id=str(conversation.id), motivo=result.llm_error
@@ -301,6 +325,80 @@ def analysis_stage(
         "tokens_in": result.llm.get("tokens_in", 0),
         "tokens_out": result.llm.get("tokens_out", 0),
     }
+
+
+# ---------------------------------------------------------------- reavaliação das conversas paradas
+#: Conversas que chegam aos poucos não têm "hora do export": depois da última análise o cliente
+#: pode ficar esperando resposta, ou sumir sem follow-up. Elas são reavaliadas nestes momentos
+#: depois da última mensagem (e depois do prazo de follow-up da empresa). A conversa não mudou,
+#: então a resposta do LLM vem do cache e a reavaliação não gasta cota.
+RECHECK_AFTER = (timedelta(hours=2), timedelta(hours=6), timedelta(hours=24))
+RECHECK_SOURCES = (ImportSource.EVOLUTION, ImportSource.WHATSAPP_CLOUD, ImportSource.API)
+#: Conversa parada há mais tempo que isto não é mais reavaliada sozinha.
+RECHECK_WINDOW = timedelta(days=8)
+
+
+def recheck_points(follow_up_hours: int) -> tuple[timedelta, ...]:
+    return (*RECHECK_AFTER, timedelta(hours=follow_up_hours, minutes=30))
+
+
+def due_rechecks(now: datetime | None = None) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """``(conversa, empresa)`` das conversas ao vivo que passaram de um ponto de checagem desde
+    a última análise."""
+    now = now or datetime.now(UTC)
+    with session_scope() as db:
+        rows = db.execute(
+            select(
+                Conversation.id,
+                Conversation.tenant_id,
+                Conversation.last_message_at,
+                Conversation.analyzed_at,
+            ).where(
+                Conversation.source.in_(RECHECK_SOURCES),
+                Conversation.status == ConversationStatus.ANALISADA,
+                Conversation.last_message_at.is_not(None),
+                Conversation.analyzed_at.is_not(None),
+                Conversation.last_message_at >= now - RECHECK_WINDOW,
+            )
+        ).all()
+        tenant_ids = {tenant_id for _, tenant_id, _, _ in rows}
+        follow_up = {
+            tenant.id: tenant.get_settings().follow_up_hours
+            for tenant in db.scalars(select(Tenant).where(Tenant.id.in_(tenant_ids)))
+        }
+    due = []
+    for conversation_id, tenant_id, last, analyzed in rows:
+        if last is None or analyzed is None:
+            continue
+        points = recheck_points(follow_up.get(tenant_id, 48))
+        if any(analyzed < last + point <= now for point in points):
+            due.append((conversation_id, tenant_id))
+    return due
+
+
+def enqueue_due_rechecks(now: datetime | None = None) -> int:
+    from radar.worker.jobs import enqueue_recheck
+
+    due = due_rechecks(now)
+    for conversation_id, tenant_id in due:
+        enqueue_recheck(conversation_id, tenant_id)
+    if due:
+        log.info("reavaliacoes_enfileiradas", conversas=len(due))
+    return len(due)
+
+
+def recheck_conversation(conversation_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
+    """Job: só a etapa de análise (as mensagens já estão transcritas e mascaradas)."""
+    settings = get_settings()
+    with session_scope(tenant_id) as db:
+        conversation = db.get(Conversation, conversation_id)
+        if conversation is None or conversation.status is not ConversationStatus.ANALISADA:
+            return  # chegou mensagem nova: a análise normal cuida dela
+        try:
+            analysis_stage(db, conversation, settings, quiet=True)
+        except Exception:
+            db.rollback()
+            log.exception("reavaliacao_falhou", conversation_id=str(conversation_id))
 
 
 def current_analysis(db: Session, conversation_id: Any) -> Analysis | None:

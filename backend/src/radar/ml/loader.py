@@ -23,12 +23,14 @@ from radar.ml.bundle import MANIFEST, ModelManifest
 
 if TYPE_CHECKING:
     from radar.ml.classifier import OnnxMessageClassifier
+    from radar.ml.embeddings import OnnxEmbedder
     from radar.ml.ner import OnnxPiiNer
 
 log = get_logger(__name__)
 
 NER_NAME = "pii-ner-ptbr"
 CLASSIFIER_NAME = "sales-intent-ptbr"
+EMBEDDING_NAME = "multilingual-e5-small"
 
 #: Arquivos que o runtime precisa (o resto do repositório no Hub é para quem for ajustar o modelo).
 RUNTIME_FILES = (MANIFEST, "tokenizer.json", "onnx/model_quantized.onnx", "README.md")
@@ -117,6 +119,62 @@ def load_classifier(settings: Settings | None = None) -> OnnxMessageClassifier |
         settings,
     )
     return cast("OnnxMessageClassifier | None", model)
+
+
+def resolve_embedding_dir(settings: Settings) -> Path | None:
+    """Pasta do modelo de embeddings: ``off``, pasta local, ``auto`` (pasta em ``models_dir`` ou o
+    id do Hub de ``RADAR_EMBEDDING_HUB_ID``) ou um id do Hub."""
+    from radar.ml.embeddings import HUB_FILES, is_embedding_dir
+
+    choice = settings.embedding_model.strip()
+    if choice == "off":
+        return None
+    if choice in ("", "auto"):
+        local = settings.models_dir / EMBEDDING_NAME
+        if is_embedding_dir(local):
+            return local
+        if not settings.embedding_hub_id:
+            return None
+        choice = settings.embedding_hub_id
+    path = Path(choice)
+    if is_embedding_dir(path):
+        return path
+    if choice.count("/") == 1 and not path.exists():
+        from huggingface_hub import snapshot_download
+
+        target = settings.cache_dir / "models" / choice.replace("/", "--")
+        return Path(snapshot_download(choice, allow_patterns=list(HUB_FILES), local_dir=target))
+    raise FileNotFoundError(f"{choice}: pasta sem tokenizer.json e ONNX")
+
+
+def load_embedder(settings: Settings | None = None) -> OnnxEmbedder | None:
+    """Modelo de embeddings da busca, carregado uma vez. ``None`` se desligado ou indisponível
+    (a busca continua, só por palavras)."""
+    settings = settings or get_settings()
+    key = (
+        "embedder",
+        settings.embedding_model.strip() or "auto",
+        str(settings.models_dir),
+        settings.embedding_hub_id,
+    )
+    with _lock:
+        if key in _cache:
+            return cast("OnnxEmbedder | None", _cache[key])
+        model: object | None = None
+        try:
+            path = resolve_embedding_dir(settings)
+            if path is not None:
+                from radar.ml.embeddings import OnnxEmbedder
+
+                model = OnnxEmbedder(path, threads=settings.ml_threads)
+                log.info("modelo_carregado", tipo="embeddings", pasta=str(path))
+        except Exception:
+            log.exception(
+                "modelo_indisponivel", tipo="embeddings", escolha=settings.embedding_model
+            )
+            model = None
+        _cache[key] = model
+        return cast("OnnxEmbedder | None", model)
 
 
 def clear_cache() -> None:

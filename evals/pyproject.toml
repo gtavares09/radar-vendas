@@ -1,12 +1,13 @@
 [project]
 name = "radar-evals"
-version = "0.1.0"
+version = "1.0.0"
 description = "Avaliação do sistema inteiro do Radar de Vendas (alertas, mascaramento, resumo, custo)."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
 dependencies = [
     "radar-vendas",
+    "radar-synthetic",
     "pyyaml>=6.0.2",
     "typer>=0.15",
 ]
@@ -23,3 +24,4 @@ packages = ["src/radar_evals"]
 
 [tool.uv.sources]
 radar-vendas = { workspace = true }
+radar-synthetic = { workspace = true }

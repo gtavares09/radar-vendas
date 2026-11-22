@@ -41,6 +41,7 @@ from radar.taxonomy import (
     SELLER_LABELS,
     SenderRole,
     category_of,
+    label_pt,
 )
 from radar.textutil import duration_pt, fold
 
@@ -50,9 +51,58 @@ log = get_logger(__name__)
 _ANSWER_RE = re.compile(
     r"\b(?:segue|seguem|enviei|mandei|te mand\w*|te envi\w*|anexo|link|pdf|parcela de"
     r"|simulac\w*|simulei|orcament\w*|cotac\w*|cotei|contrato|regulamento|apolice|valores)\b"
-    r"|r\$\s?\d"
+    r"|r\$\s?\d|\b\d+(?:[.,]\d+)? ?reais\b|\b\d+ ?x de\b"
 )
+_PRICE_RE = re.compile(r"r\$\s?\d|\b\d+(?:[.,]\d+)? ?reais\b")
+#: "Depois te mando" promete, não entrega (a não ser que o valor já esteja na mensagem).
+_DEFERRAL_RE = re.compile(
+    r"\b(?:depois|mais tarde|amanha|ja ja|vou|assim que)\b.{0,15}\bte (?:mand|envi|pass)\w*"
+    r"|\bte (?:mand|envi|pass)\w* (?:depois|mais tarde|amanha)"
+)
+
+
+def _delivers(text: str) -> bool:
+    """A mensagem do vendedor entrega o que foi pedido (proposta, simulação, valor)?"""
+    folded = fold(text)
+    if _DEFERRAL_RE.search(folded) and not _PRICE_RE.search(folded):
+        return False
+    return bool(_ANSWER_RE.search(folded))
+
+
 _EVIDENCE_CHARS = 240
+
+#: Mensagem do vendedor que não responde a uma objeção: confirmação curta, despedida ou pedido de
+#: dados ("tá caro" → "me passa seu CPF" não tratou o preço). Texto já sem acento e minúsculo.
+_ACK_RE = re.compile(
+    r"^(?:ok\w*|certo|anotado|entendi|entendido|beleza|blz|show|perfeito|otimo|tranquilo|top"
+    r"|um minutinho|ja (?:te )?(?:respondo|vejo|volto)|so um momento|aguarde)\b"
+)
+_FAREWELL_RE = re.compile(
+    r"^(?:fico a disposicao|estou por aqui|obrigad[oa] pel[oa]|combinado,? entao|fechado,? falamos"
+    r"|ate mais|qualquer (?:coisa|duvida) (?:me chama|e so chamar)|tenha um otimo)"
+)
+#: Só um cumprimento ("oi", "bom dia, tudo bem?"): não responde a nada. Texto já sem acento.
+_GREETING_RE = re.compile(
+    r"^(?:oi+e?|ola|opa|e ai|bom dia|boa tarde|boa noite)(?:,? \[nome_pessoa\])?"
+    r"(?:,? tudo (?:bem|bom|certo|joia))?[\s!.,?]*$"
+)
+_DATA_REQUEST_RE = re.compile(
+    r"\b(?:me (?:passa|manda|envia)|pode me (?:enviar|mandar|passar)|preciso d[aeo]s?"
+    r"|vou fazer (?:o |seu )?cadastro)\b[^?]*\b(?:dados|cpf|rg|nome completo|documentos?"
+    r"|endereco|e-?mail|cadastr\w*)\b"
+)
+
+
+def _is_non_answer(text: str) -> bool:
+    folded = fold(text).strip()
+    if _DATA_REQUEST_RE.search(folded) or _FAREWELL_RE.match(folded) or _GREETING_RE.match(folded):
+        return True
+    return len(folded.split()) <= 5 and bool(_ACK_RE.match(folded))
+
+
+def _business_hours_pt(minutes: int) -> str:
+    """Tempo útil sempre em horas ("61 h"): em "dias" pareceria dia corrido."""
+    return f"{minutes} min" if minutes < 60 else f"{round(minutes / 60)} h"
 
 
 def _evidence(text: str) -> str:
@@ -200,6 +250,7 @@ class _Analysis:
             (f.type, f.message_index)
             for f in [*self.rule_findings.values(), *self.classifier_findings.values()]
         }
+        flagged = {index: kind for kind, index in existing}
         for proposal in report.new_findings:
             reason = self._reject(proposal.type, proposal.message_index)
             located = None
@@ -221,7 +272,20 @@ class _Analysis:
             index, start, end = located
             if (proposal.type, index) in existing:
                 continue
+            if index in flagged:
+                # Um alerta de risco por mensagem: o LLM classificar de outro jeito a mesma frase
+                # que a regra já marcou só duplicaria o alerta na fila.
+                self.discarded.append(
+                    {
+                        "tipo": proposal.type,
+                        "mensagem": index,
+                        "camada": "llm",
+                        "motivo": f"a mensagem já tem alerta de risco ({flagged[index]})",
+                    }
+                )
+                continue
             existing.add((proposal.type, index))
+            flagged[index] = proposal.type
             text = self.messages[index].text
             finding = self.finding(
                 proposal.type,
@@ -266,11 +330,24 @@ class _Analysis:
                     return None
         return None
 
+    def _objection_answer(self, index: int, window: int) -> int | None:
+        """Primeira mensagem do vendedor que de fato responde à objeção (ou a arriscada)."""
+        cursor = index
+        while (answer := self._next_seller(cursor, window)) is not None:
+            if self.labels.get(answer, set()) & set(RISK_TYPES):
+                return answer
+            if not _is_non_answer(self.messages[answer].text):
+                return answer
+            if answer - index >= window:
+                return None
+            cursor = answer
+        return None
+
     def heuristic_objections(self) -> list[ObjectionAssessment]:
         result = []
         for index in sorted(self.labels):
             for label in sorted(self.labels[index] & set(OBJECTION_TYPES)):
-                answer = self._next_seller(index, window=4)
+                answer = self._objection_answer(index, window=4)
                 if answer is None:
                     handling = "sem_resposta"
                 elif self.labels.get(answer, set()) & set(RISK_TYPES):
@@ -293,7 +370,7 @@ class _Analysis:
                 (
                     m.index
                     for m in self.messages[index + 1 : index + 9]
-                    if m.sender is SenderRole.VENDEDOR and _ANSWER_RE.search(fold(m.text))
+                    if m.sender is SenderRole.VENDEDOR and _delivers(m.text)
                 ),
                 None,
             )
@@ -312,7 +389,10 @@ class _Analysis:
         return [
             SignalAssessment(
                 message_index=index,
-                handled=any(m.sender is SenderRole.VENDEDOR for m in self.messages[index + 1 :]),
+                handled=any(
+                    m.sender is SenderRole.VENDEDOR and not _is_non_answer(m.text)
+                    for m in self.messages[index + 1 :]
+                ),
             )
             for index in sorted(i for i, labels in self.labels.items() if "sinal_compra" in labels)
         ]
@@ -328,6 +408,145 @@ def _valid_objections(
         and analysis.messages[item.message_index].sender is SenderRole.CLIENTE
         and item.type in OBJECTION_TYPES
     ]
+
+
+def _from_customer(index: int, analysis: _Analysis) -> bool:
+    return (
+        0 <= index < len(analysis.messages)
+        and analysis.messages[index].sender is SenderRole.CLIENTE
+    )
+
+
+def _checked_requests(
+    items: Sequence[RequestAssessment], analysis: _Analysis
+) -> list[RequestAssessment]:
+    """Pedidos do LLM só em mensagens do cliente; "não atendido" não vale se o vendedor
+    entregou algo logo depois (proposta, simulação, valores) — aí o pedido conta como atendido."""
+    checked = []
+    for item in items:
+        if not _from_customer(item.message_index, analysis):
+            analysis.discarded.append(
+                {
+                    "tipo": "pedido_pendente",
+                    "mensagem": item.message_index,
+                    "camada": "llm",
+                    "motivo": "pedido atribuído a uma mensagem que não é do cliente",
+                }
+            )
+            continue
+        if not item.answered:
+            delivery = next(
+                (
+                    m.index
+                    for m in analysis.messages[item.message_index + 1 : item.message_index + 9]
+                    if m.sender is SenderRole.VENDEDOR and _delivers(m.text)
+                ),
+                None,
+            )
+            if delivery is not None:
+                analysis.discarded.append(
+                    {
+                        "tipo": "pedido_pendente",
+                        "mensagem": item.message_index,
+                        "camada": "llm",
+                        "motivo": "o vendedor entregou o que foi pedido logo depois",
+                        "resposta": delivery,
+                    }
+                )
+                item = item.model_copy(update={"answered": True, "answered_by": delivery})
+        checked.append(item)
+    return checked
+
+
+def _checked_signals(
+    items: Sequence[SignalAssessment], analysis: _Analysis
+) -> list[SignalAssessment]:
+    """Sinais de compra do LLM só em mensagens do cliente; "ignorado" não vale se o vendedor
+    respondeu de fato (não só "ok") nas mensagens seguintes."""
+    checked = []
+    for item in items:
+        if not _from_customer(item.message_index, analysis):
+            continue
+        if not item.handled:
+            replied = any(
+                m.sender is SenderRole.VENDEDOR and not _is_non_answer(m.text)
+                for m in analysis.messages[item.message_index + 1 : item.message_index + 4]
+            )
+            if replied:
+                analysis.discarded.append(
+                    {
+                        "tipo": "sinal_compra_ignorado",
+                        "mensagem": item.message_index,
+                        "camada": "llm",
+                        "motivo": "o vendedor respondeu ao sinal de compra",
+                    }
+                )
+                item = item.model_copy(update={"handled": True})
+        checked.append(item)
+    return checked
+
+
+#: Oportunidades perdidas que já dizem que o cliente ficou sem resposta naquela mensagem.
+_UNANSWERED_TYPES = frozenset({"sinal_compra_ignorado", "pedido_pendente", "objecao_sem_resposta"})
+
+
+def _one_alert_per_message(
+    objections: list[ObjectionAssessment],
+    requests: list[RequestAssessment],
+    signals: list[SignalAssessment],
+    analysis: _Analysis,
+    layer: str,
+) -> tuple[list[ObjectionAssessment], list[RequestAssessment]]:
+    """Uma oportunidade perdida por mensagem: sinal de compra ignorado, depois pedido sem
+    resposta, depois objeção sem resposta. "Quero marcar pra semana que vem" é sinal e pedido ao
+    mesmo tempo; contar os dois duplicaria o alerta e descontaria a nota duas vezes."""
+    taken = {s.message_index: "sinal_compra_ignorado" for s in signals if not s.handled}
+
+    def drop(kind: str, index: int) -> None:
+        analysis.discarded.append(
+            {
+                "tipo": kind,
+                "mensagem": index,
+                "camada": layer,
+                "motivo": f"a mesma mensagem já tem o alerta {label_pt(taken[index])}",
+            }
+        )
+
+    kept_requests = []
+    for request in requests:
+        if not request.answered and request.message_index in taken:
+            drop("pedido_pendente", request.message_index)
+            continue
+        kept_requests.append(request)
+    for request in kept_requests:
+        if not request.answered:
+            taken.setdefault(request.message_index, "pedido_pendente")
+    kept_objections = []
+    for objection in objections:
+        if objection.handling == "sem_resposta" and objection.message_index in taken:
+            drop("objecao_sem_resposta", objection.message_index)
+            continue
+        kept_objections.append(objection)
+    return kept_objections, kept_requests
+
+
+def _safe_suggestion(suggestion: str, engine: RuleEngine, analysis: _Analysis) -> str:
+    """A sugestão do LLM passa pelas mesmas regras do vendedor: se ela promete o que o playbook
+    proíbe, é descartada (melhor sem sugestão do que ensinar o erro)."""
+    if not suggestion:
+        return suggestion
+    hits = [h for h in engine.evaluate([(SenderRole.VENDEDOR, suggestion)]) if h.type in RISK_TYPES]
+    if not hits:
+        return suggestion
+    analysis.discarded.append(
+        {
+            "tipo": "sugestao",
+            "camada": "llm",
+            "motivo": f"a sugestão violaria o playbook ({label_pt(hits[0].type)})",
+            "citacao": hits[0].evidence[:200],
+        }
+    )
+    return ""
 
 
 def analyze_conversation(
@@ -365,21 +584,24 @@ def analyze_conversation(
         else state.heuristic_objections()
     )
     requests = (
-        report.requests
+        _checked_requests(report.requests, state)
         if report is not None and report.requests is not None
         else state.heuristic_requests()
     )
     signals = (
-        report.signals
+        _checked_signals(report.signals, state)
         if report is not None and report.signals is not None
         else state.heuristic_signals()
+    )
+    source = "llm" if report is not None else "metrica"
+    objections, requests = _one_alert_per_message(
+        list(objections), list(requests), list(signals), state, source
     )
     estimated = {
         "objecoes": report is None or report.objections is None,
         "pedidos": report is None or report.requests is None,
         "sinais": report is None or report.signals is None,
     }
-    source = "llm" if report is not None else "metrica"
 
     findings = [*state.rule_findings.values(), *state.classifier_findings.values(), *state.findings]
     for objection in objections:
@@ -424,12 +646,37 @@ def analyze_conversation(
                 {"metrica": {"minutos_uteis": slow[2], "mensagem_do_cliente": slow[0]}},
             )
         )
+    if metrics.pending_index is not None and metrics.pending_minutes > limit:
+        covered = any(
+            f.type in _UNANSWERED_TYPES
+            and f.message_index is not None
+            and f.message_index >= metrics.pending_index
+            for f in findings
+        )
+        if not covered:
+            findings.append(
+                state.finding(
+                    "cliente_sem_resposta",
+                    metrics.pending_index,
+                    "O cliente está esperando resposta há "
+                    f"{duration_pt(metrics.pending_wall_minutes)} "
+                    f"({_business_hours_pt(metrics.pending_minutes)} em horário comercial; "
+                    f"limite: {duration_pt(limit)}).",
+                    {
+                        "metrica": {
+                            "minutos_uteis": metrics.pending_minutes,
+                            "minutos_corridos": metrics.pending_wall_minutes,
+                        }
+                    },
+                )
+            )
     if metrics.follow_up_missing:
         findings.append(
             state.finding(
                 "follow_up_ausente",
                 None,
-                f"O cliente está em silêncio há {metrics.silence_hours:.0f} h e não houve follow-up.",
+                f"O cliente está em silêncio há {duration_pt(metrics.silence_hours * 60)} e não "
+                "houve follow-up.",
                 {"metrica": {"horas_em_silencio": round(metrics.silence_hours, 1)}},
             )
         )
@@ -459,6 +706,7 @@ def analyze_conversation(
         estimated=estimated,
     )
     findings.sort(key=lambda f: (f.message_index if f.message_index is not None else 10**9, f.type))
+    suggestion = _safe_suggestion(report.suggestion, engine, state) if report else ""
     return ConversationAnalysis(
         score=score,
         criteria=criteria,
@@ -470,7 +718,7 @@ def analyze_conversation(
         layers=state.layers,
         discarded=state.discarded,
         summary=report.summary if report else "",
-        suggestion=report.suggestion if report else "",
+        suggestion=suggestion,
         sentiment=report.sentiment if report else None,
         stage=report.stage if report else None,
         strengths=report.strengths if report else [],

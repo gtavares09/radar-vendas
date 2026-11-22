@@ -133,12 +133,23 @@ Tarefas:
 1. Para cada candidato listado, diga se o risco é real (confirmado) e por quê. Negar, recusar ou
    criticar uma promessa ("não posso garantir", "ninguém pode prometer") NÃO é promessa.
 2. Aponte riscos que os candidatos não cobrem. Em "trecho", copie exatamente um pedaço do texto
-   da mensagem; não invente nem parafraseie.
+   da mensagem; não invente nem parafraseie. Só aponte com indício claro no texto:
+   - informacao_enganosa é uma afirmação falsa ou que esconde uma condição importante; elogio
+     genérico ("a nossa é melhor") e preço ou característica informados não são enganosos;
+   - dados_pessoais_indevidos é pedir senha, código de segurança do cartão ou documento sem
+     necessidade, ou expor dados de outra pessoa; pedir CPF, e-mail ou endereço para simular,
+     cotar ou cadastrar é legítimo.
 3. Liste as objeções do cliente e como o vendedor tratou cada uma; os pedidos do cliente
    (simulação, proposta, documento, valor) e se foram atendidos; os sinais de compra e se o
-   vendedor deu o próximo passo.
+   vendedor deu o próximo passo. Pedido e sinal de compra são sempre mensagens do CLIENTE; uma
+   pergunta que o vendedor respondeu logo em seguida não é pedido pendente.
 4. Resuma a conversa, diga a etapa do funil e o sentimento do cliente, e sugira a próxima
-   mensagem do vendedor: tom construtivo, em português, sem prometer o que o playbook proíbe.
+   mensagem do vendedor: curta (até 3 frases), tom construtivo, em português, sem prometer o que
+   o playbook proíbe e sem pedir dados pessoais além do que a etapa exige (nunca senha, cartão,
+   código de segurança ou dados de outra pessoa). Não invente preço, prazo, desconto ou condição
+   que não apareceu na conversa e não garanta entrega, aprovação ou resultado: quando faltar a
+   informação, a mensagem diz que o vendedor vai confirmar. Nunca use marcadores para preencher
+   depois (R$ XXX, X dias, [valor]).
 
 Use os números entre colchetes para referir mensagens. Responda apenas com um JSON neste formato:
 {_EXAMPLE}"""

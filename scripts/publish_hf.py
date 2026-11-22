@@ -4,15 +4,18 @@ Sem ``--yes`` só mostra o plano. Precisa de ``HF_TOKEN`` (token com escrita, gr
 
     uv run python scripts/publish_hf.py dataset --namespace SEU_USUARIO
     uv run python scripts/publish_hf.py model pii-ner-ptbr --namespace SEU_USUARIO
+    uv run python scripts/publish_hf.py space --namespace SEU_USUARIO
     uv run python scripts/publish_hf.py tudo --namespace SEU_USUARIO --yes
 
 O pacote do dataset sai de ``uv run radar-synth export-hf --dataset data/generated/<versão>``;
-os modelos, de ``uv run radar-train run <modelo>`` (extra ``train``).
+os modelos, de ``uv run radar-train run <modelo>`` (extra ``train``). O Space é montado na hora em
+``data/hf/space``: a app Gradio de ``space/``, o pacote ``radar``, os playbooks e as amostras.
 """
 
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from pathlib import Path
 from typing import Annotated
@@ -22,6 +25,8 @@ import typer
 ROOT = Path(__file__).resolve().parents[1]
 DATASET_DIR = ROOT / "data" / "hf" / "radar-vendas-conversas-sinteticas"
 MODELS = ("pii-ner-ptbr", "sales-intent-ptbr")
+SPACE_DIR = ROOT / "data" / "hf" / "space"
+SPACE_NAME = "radar-vendas"
 
 app = typer.Typer(help=__doc__, no_args_is_help=True)
 
@@ -84,12 +89,65 @@ def model(
         )
 
 
+def build_space(target: Path = SPACE_DIR) -> list[Path]:
+    """Monta a pasta do Space: app, pacote ``radar``, playbooks e amostras sintéticas."""
+    if target.exists():
+        shutil.rmtree(target)
+    ignore = shutil.ignore_patterns("__pycache__", "*.pyc", "tests")
+    shutil.copytree(ROOT / "space", target, ignore=ignore)
+    shutil.copytree(ROOT / "backend" / "src" / "radar", target / "radar", ignore=ignore)
+    (target / "playbooks").mkdir()
+    for path in sorted((ROOT / "playbooks").glob("*.yaml")):
+        shutil.copy2(path, target / "playbooks" / path.name)
+    (target / "samples").mkdir()
+    for path in sorted((ROOT / "data" / "samples" / "synthetic").glob("*.zip")):
+        shutil.copy2(path, target / "samples" / path.name)
+    shutil.copy2(ROOT / "LICENSE", target / "LICENSE")
+    return [p for p in sorted(target.rglob("*")) if p.is_file()]
+
+
+@app.command()
+def space(
+    namespace: Namespace,
+    yes: Yes = False,
+    with_models: Annotated[
+        bool, typer.Option(help="Aponta o Space para os modelos publicados em <namespace>/")
+    ] = False,
+) -> None:
+    """Monta e publica o Space (Gradio). As chaves de LLM ficam nos Secrets do Space."""
+    files = build_space()
+    repo_id = f"{namespace}/{SPACE_NAME}"
+    _show(repo_id, SPACE_DIR, files)
+    if not yes:
+        typer.echo(f"Pasta pronta em {SPACE_DIR} (teste: cd {SPACE_DIR} && python app.py).")
+        return
+    from huggingface_hub import HfApi
+
+    api = HfApi(token=_token(yes))
+    api.create_repo(repo_id, repo_type="space", space_sdk="gradio", exist_ok=True)
+    if with_models:
+        api.add_space_variable(repo_id, "RADAR_NER_HUB_ID", f"{namespace}/pii-ner-ptbr")
+        api.add_space_variable(repo_id, "RADAR_CLASSIFIER_HUB_ID", f"{namespace}/sales-intent-ptbr")
+    commit = api.upload_folder(
+        folder_path=str(SPACE_DIR),
+        repo_id=repo_id,
+        repo_type="space",
+        commit_message="Publica a demonstração do Radar de Vendas",
+    )
+    typer.echo(str(commit))
+    typer.echo(
+        "Para resumo e sugestão, adicione GROQ_API_KEY e/ou GEMINI_API_KEY em Settings → "
+        "Secrets do Space."
+    )
+
+
 @app.command()
 def tudo(namespace: Namespace, yes: Yes = False) -> None:
-    """Dataset e os dois modelos."""
+    """Dataset, os dois modelos e o Space."""
     dataset(namespace, DATASET_DIR, yes)
     for name in MODELS:
         model(name, namespace, ROOT / "models", yes)
+    space(namespace, yes, with_models=True)
     if not yes:
         typer.echo("Só o plano. Para publicar: --yes (com HF_TOKEN no ambiente).")
 

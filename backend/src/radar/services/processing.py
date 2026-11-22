@@ -24,6 +24,7 @@ from radar.observability import PIPELINE_STAGE_DURATION
 from radar.services.analysis import analysis_stage
 from radar.services.ingestion import data_path
 from radar.services.privacy import privacy_stage
+from radar.services.search import search_stage
 from radar.taxonomy import ConversationStatus, TranscriptionStatus
 from radar.transcription import AudioTooLong, TranscriptionError, get_transcriber
 
@@ -76,6 +77,7 @@ STAGES: list[tuple[str, Stage]] = [
     ("transcricao", transcribe_stage),
     ("privacidade", privacy_stage),
     ("analise", analysis_stage),
+    ("busca", search_stage),
 ]
 
 

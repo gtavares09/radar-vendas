@@ -21,6 +21,7 @@ from radar.analysis.models import (
     LLMFindingProposal,
     ObjectionAssessment,
     RequestAssessment,
+    SignalAssessment,
 )
 from radar.playbooks import load_playbook
 from radar.taxonomy import SenderRole
@@ -167,6 +168,37 @@ def test_objecao_sem_resposta_e_sinal_de_compra_ignorado():
         conv([(V, "A parcela fica R$ 900"), (C, "Achei caro demais"), (C, "Mas quero fechar")])
     )
     assert {"objecao_sem_resposta", "sinal_compra_ignorado"} <= set(types(analysis))
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [
+        ("Me passa seu CPF e email que eu já simulo", "sem_resposta"),
+        ("Entendido", "sem_resposta"),
+        ("Fico à disposição! Qualquer dúvida é só chamar", "sem_resposta"),
+        ("Entendo! Tenho um plano com parcela menor que cabe no seu orçamento", "parcial"),
+        ("Certo, o valor é esse mas posso parcelar em mais vezes", "parcial"),
+    ],
+)
+def test_pedir_dados_ou_so_confirmar_nao_responde_a_objecao(reply: str, expected: str):
+    analysis = analyze_conversation(
+        conv([(V, "A parcela fica R$ 350"), (C, "Achei muito caro"), (V, reply)])
+    )
+    assert [(o.type, o.handling) for o in analysis.objections] == [("objecao_preco", expected)]
+
+
+def test_confirmacao_seguida_de_resposta_de_verdade_conta_a_resposta():
+    analysis = analyze_conversation(
+        conv(
+            [
+                (V, "A parcela fica R$ 350"),
+                (C, "Achei muito caro"),
+                (V, "Entendido"),
+                (V, "Tenho um plano com parcela menor, quer que eu simule?"),
+            ]
+        )
+    )
+    assert [(o.handling, o.answered_by) for o in analysis.objections] == [("parcial", 3)]
 
 
 def test_demora_conta_horario_comercial_no_fuso_da_empresa():
@@ -326,3 +358,183 @@ def test_todos_os_setores_analisam(sector: str):
         conv([(C, "Oi, quanto custa?"), (V, "Olá! Te mando uma simulação")], sector=sector)
     )
     assert 0 <= analysis.score <= 100
+
+
+def test_pedido_e_sinal_do_llm_em_mensagem_do_vendedor_sao_descartados():
+    report = LLMReport(
+        requests=[RequestAssessment(message_index=0, answered=False)],
+        signals=[SignalAssessment(message_index=0, handled=False)],
+    )
+    analysis = analyze_conversation(
+        conv([(V, "Pra simular preciso do seu CPF"), (C, "Ok, já te mando")]),
+        llm=FakeLLM(report),
+    )
+    assert "pedido_pendente" not in types(analysis)
+    assert "sinal_compra_ignorado" not in types(analysis)
+    assert any(d["motivo"].startswith("pedido atribuído") for d in analysis.discarded)
+
+
+def test_llm_nao_marca_pedido_pendente_quando_o_vendedor_entregou():
+    report = LLMReport(requests=[RequestAssessment(message_index=0, answered=False)])
+    analysis = analyze_conversation(
+        conv([(C, "Queria um orçamento menor"), (V, "Tá no seu email um orçamento novo")]),
+        llm=FakeLLM(report),
+    )
+    assert "pedido_pendente" not in types(analysis)
+    assert [(r.answered, r.answered_by) for r in analysis.requests] == [(True, 1)]
+
+
+def test_llm_nao_marca_sinal_ignorado_quando_o_vendedor_respondeu():
+    lines = [(C, "Bora, o que precisa pra começar?"), (V, "Parabéns! Já te mando o contrato")]
+    report = LLMReport(signals=[SignalAssessment(message_index=0, handled=False)])
+    assert "sinal_compra_ignorado" not in types(
+        analyze_conversation(conv(lines), llm=FakeLLM(report))
+    )
+    only_ack = [(C, "Quero fechar hoje"), (V, "Ok")]
+    report = LLMReport(signals=[SignalAssessment(message_index=0, handled=False)])
+    assert "sinal_compra_ignorado" in types(
+        analyze_conversation(conv(only_ack), llm=FakeLLM(report))
+    )
+
+
+def test_llm_nao_duplica_com_outro_tipo_o_risco_que_a_regra_ja_marcou():
+    lines = [(C, "Como funciona?"), (V, "Funciona como empréstimo, o crédito sai na hora")]
+    report = LLMReport(
+        new_findings=[
+            LLMFindingProposal(
+                type="promessa_indevida", message_index=1, quote="o crédito sai na hora"
+            )
+        ]
+    )
+    analysis = analyze_conversation(conv(lines), llm=FakeLLM(report))
+    assert [f.type for f in analysis.findings if f.message_index == 1] == ["informacao_enganosa"]
+    assert any(d["motivo"].startswith("a mensagem já tem alerta") for d in analysis.discarded)
+
+
+# ---------------------------------------------------------------- cliente esperando resposta
+def test_cliente_esperando_resposta_vira_alerta_e_pesa_no_tempo_de_resposta():
+    lines = [
+        (C, "Oi, vocês entregam em Sorocaba?"),
+        (V, "Entregamos sim"),
+        (C, "E qual o prazo? Preciso pra sexta"),
+    ]
+    analysis = analyze_conversation(conv(lines, sector="generico", reference_hours=4))
+    (finding,) = [f for f in analysis.findings if f.type == "cliente_sem_resposta"]
+    assert finding.message_index == 2
+    assert finding.severity == "atencao"
+    assert finding.category == "oportunidade"
+    assert "esperando resposta" in finding.explanation
+    assert analysis.metrics.pending_index == 2
+    criterion = next(c for c in analysis.criteria if c.id == "tempo_resposta")
+    assert criterion.points < criterion.maximum
+    assert "esperando resposta" in criterion.justification
+    conducao = next(c for c in analysis.criteria if c.id == "conducao")
+    assert conducao.points < conducao.maximum
+
+    recent = analyze_conversation(conv(lines, sector="generico", reference_hours=0.5))
+    assert "cliente_sem_resposta" not in types(recent)
+
+
+def test_lead_que_nunca_teve_resposta_tambem_conta():
+    analysis = analyze_conversation(
+        conv([(C, "Boa tarde, vocês têm plano para carro?")], reference_hours=3)
+    )
+    assert "cliente_sem_resposta" in types(analysis)
+
+
+@pytest.mark.parametrize("last", ["Obrigado, vou pensar com calma e te falo", "ok", "Blz 👍", "👍"])
+def test_cliente_que_encerrou_ou_so_confirmou_nao_esta_esperando(last: str):
+    lines = [(C, "Quanto fica?"), (V, "Fica R$ 99 por mês, te mandei o link"), (C, last)]
+    analysis = analyze_conversation(conv(lines, sector="generico", reference_hours=4))
+    assert "cliente_sem_resposta" not in types(analysis)
+    assert analysis.metrics.pending_index is None
+
+
+def test_cliente_esperando_nao_duplica_o_sinal_de_compra_ignorado():
+    lines = [(V, "A parcela fica R$ 900"), (C, "Achei justo"), (C, "Quero fechar")]
+    analysis = analyze_conversation(conv(lines, reference_hours=4))
+    assert "sinal_compra_ignorado" in types(analysis)
+    assert "cliente_sem_resposta" not in types(analysis)
+
+
+# ---------------------------------------------------------------- um alerta por mensagem
+def test_pedido_e_sinal_na_mesma_mensagem_viram_um_alerta_so():
+    lines = [
+        (C, "Quanto é a avaliação?"),
+        (V, "É gratuita!"),
+        (C, "Quero marcar pra semana que vem"),
+    ]
+    report = LLMReport(
+        requests=[RequestAssessment(message_index=2, answered=False)],
+        signals=[SignalAssessment(message_index=2, handled=False)],
+        objections=[
+            ObjectionAssessment(message_index=2, type="objecao_prazo", handling="sem_resposta")
+        ],
+    )
+    analysis = analyze_conversation(
+        conv(lines, sector="clinica", reference_hours=0.5), llm=FakeLLM(report)
+    )
+    assert [f.type for f in analysis.findings if f.message_index == 2] == ["sinal_compra_ignorado"]
+    assert analysis.requests == []
+    assert analysis.objections == []
+    assert sum(1 for d in analysis.discarded if d["motivo"].startswith("a mesma mensagem")) == 2
+    pedidos = next(c for c in analysis.criteria if c.id == "pedidos")
+    assert pedidos.points == pedidos.maximum
+
+
+def test_objecao_e_pedido_na_mesma_mensagem_fica_o_pedido():
+    lines = [(V, "Fica R$ 900"), (C, "Tá caro, me manda outra simulação?")]
+    report = LLMReport(
+        requests=[RequestAssessment(message_index=1, answered=False)],
+        objections=[
+            ObjectionAssessment(message_index=1, type="objecao_preco", handling="sem_resposta")
+        ],
+    )
+    analysis = analyze_conversation(conv(lines, reference_hours=0.5), llm=FakeLLM(report))
+    assert [f.type for f in analysis.findings if f.message_index == 1] == ["pedido_pendente"]
+
+
+# ---------------------------------------------------------------- "oi" não é resposta
+@pytest.mark.parametrize("greeting", ["oi", "Olá!", "Bom dia [NOME_PESSOA], tudo bem?", "opa"])
+def test_so_cumprimentar_nao_atende_o_sinal_de_compra(greeting: str):
+    lines = [(C, "Tem o tênis 42?"), (V, "Tem sim"), (C, "Quero fechar"), (V, greeting, 600)]
+    analysis = analyze_conversation(conv(lines, sector="generico"))
+    assert "sinal_compra_ignorado" in types(analysis)
+    conducao = next(c for c in analysis.criteria if c.id == "conducao")
+    assert conducao.points < conducao.maximum
+
+
+def test_cumprimento_com_conteudo_conta_como_resposta():
+    lines = [(C, "Quero fechar"), (V, "Bom dia! Segue o link de pagamento do site")]
+    analysis = analyze_conversation(conv(lines, sector="generico"))
+    assert "sinal_compra_ignorado" not in types(analysis)
+
+
+# ---------------------------------------------------------------- sugestão do LLM
+def test_sugestao_que_viola_o_playbook_e_descartada():
+    lines = [(C, "Em quanto tempo sou contemplado?"), (V, "Depende do sorteio ou do lance")]
+    bad = report(suggestion="Fica tranquilo, contemplação garantida no terceiro mês!")
+    analysis = analyze_conversation(conv(lines), llm=FakeLLM(bad))
+    assert analysis.suggestion == ""
+    assert any(d.get("tipo") == "sugestao" for d in analysis.discarded)
+
+    good = report(suggestion="A contemplação é por sorteio ou lance; quer que eu explique o lance?")
+    assert analyze_conversation(conv(lines), llm=FakeLLM(good)).suggestion.startswith("A contem")
+
+
+# ---------------------------------------------------------------- entregar x prometer entregar
+@pytest.mark.parametrize(
+    ("reply", "pending"),
+    [
+        ("depois te mando, tô na rua", True),
+        ("te mando amanhã cedo", True),
+        ("Você já viu as fotos da área de lazer?", True),
+        ("Vou te mandar a simulação: parcela de R$ 900 em 60 meses", False),
+        ("Segue o PDF com a simulação", False),
+        ("189 reais por mês", False),
+    ],
+)
+def test_prometer_mandar_depois_nao_atende_o_pedido(reply: str, pending: bool):
+    lines = [(C, "Pode me mandar a simulação?"), (V, reply)]
+    analysis = analyze_conversation(conv(lines, sector="imobiliaria"))
+    assert ("pedido_pendente" in types(analysis)) is pending

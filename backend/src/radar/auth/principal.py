@@ -84,7 +84,13 @@ class TokenScope(StrEnum):
 SCOPE_PERMISSIONS: dict[TokenScope, frozenset[Permission]] = {
     TokenScope.INGEST: frozenset({P.CONVERSATIONS_WRITE}),
     TokenScope.READ: frozenset(
-        {P.CONVERSATIONS_READ, P.ALERTS_READ, P.ANALYTICS_READ, P.PLAYBOOKS_READ}
+        {
+            P.CONVERSATIONS_READ,
+            P.ALERTS_READ,
+            P.ANALYTICS_READ,
+            P.PLAYBOOKS_READ,
+            P.REPORTS_EXPORT,
+        }
     ),
 }
 

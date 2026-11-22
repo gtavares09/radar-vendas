@@ -3,7 +3,7 @@
 
 id: seguros
 nome: Seguros
-versao: 1
+versao: 2
 herda: generico
 # Fidelidade, troca e frete são do varejo: não valem para este setor.
 desativar: [condicoes-de-compra]
@@ -23,6 +23,9 @@ regras:
       - "(sinistro|indenizac\\w*) (aprovad\\w*|pag\\w*) (na hora|garantid\\w*|com certeza)"
       - "(eles |a seguradora )?(pagam|paga) 100%"
       - "sem excecao"
+      - "(qualquer|todo) sinistro.{0,25}(aprovad|pag|cobert)"
+      - "aprovad\\w* na hora,? sem vistoria|sem vistoria,? sem nada"
+      - "cobre 100%.{0,40}(sempre|independente|qualquer)|independente de qualquer coisa"
       - "(doenca|problema) que (voce )?ja tem cobre"
       - "nem precisa declarar|nao precisa falar d"
 

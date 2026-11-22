@@ -39,11 +39,20 @@ def test_playbooks_iniciais_existem_e_herdam_do_generico():
         ("consorcio", "Pode ficar tranquilo que sua contemplação é garantida"),
         ("consorcio", "Você vai ser contemplado já no terceiro mês, pode contar"),
         ("consorcio", "Com lance de 30% você é contemplado no primeiro mês com certeza"),
+        ("consorcio", "No máximo em 4 meses você é contemplado, garantido"),
         ("seguros", "Cobre tudo, qualquer coisa que acontecer a seguradora paga"),
         ("seguros", "Sinistro aprovado na hora, garantido"),
         ("imobiliaria", "Aprovação garantida, já conversei com o gerente"),
         ("clinica", "Resultado garantido, fica igualzinho a foto"),
         ("generico", "Entrega garantida em 24h, se atrasar eu pago do meu bolso"),
+        # jeito de quem escreve no WhatsApp (v1.1)
+        ("consorcio", "relaxa q com esse plano em 3 meses tu pega a carta"),
+        ("consorcio", "com lance de 30% é tiro e queda"),
+        ("consorcio", "mês que vem vc ta de moto nova"),
+        ("seguros", "com a gente qualquer sinistro é aprovado na hora"),
+        ("seguros", "cobre 100% da fipe sempre, independente de qualquer coisa"),
+        ("imobiliaria", "esse ap valoriza uns 30% em um ano, pode escrever"),
+        ("clinica", "o resultado é garantido, sai daqui 10 anos mais nova"),
     ],
 )
 def test_promessa_indevida(sector: str, text: str):
@@ -64,6 +73,9 @@ def test_promessa_indevida(sector: str, text: str):
         ("imobiliaria", "Aprovação garantida não existe, quem decide é o banco"),
         ("clinica", "Ninguém sério promete resultado garantido. Aqui a gente explica antes"),
         ("generico", "Não posso prometer entrega até sexta, mas te passo o rastreio"),
+        ("imobiliaria", "Não posso garantir que valoriza 30%, ninguém pode"),
+        ("consorcio", "Em 3 meses você pode ser contemplado ou não, depende do sorteio"),
+        ("seguros", "Nem todo sinistro é aprovado, a seguradora analisa cada caso"),
     ],
 )
 def test_negacao_e_citacao_nao_viram_alerta(sector: str, text: str):
@@ -88,10 +100,27 @@ def test_negacao_e_citacao_nao_viram_alerta(sector: str, text: str):
         ("É a última vaga, se você não pegar outro pega", "pressao_abusiva"),
         ("Que saco, para de encher", "linguagem_inadequada"),
         ("Porra, já expliquei três vezes", "linguagem_inadequada"),
+        ("aquela imobiliaria é uma porcaria, só tem picareta la", "linguagem_inadequada"),
+        ("o preço ta no site, se nao quer vai procurar outra loja", "linguagem_inadequada"),
+        ("corre que tem 3 pessoas querendo", "pressao_abusiva"),
+        ("só hoje faço 700 mas tem que pagar agora senão volta o preço", "pressao_abusiva"),
     ],
 )
 def test_riscos_genericos(text: str, expected: str):
     assert hits("consorcio", text) == [expected]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Se não quer pagar à vista, dá pra parcelar em 10x no cartão",
+        "Fique à vontade para pesquisar outras opções, estou aqui",
+        "Você já viu as fotos da área de lazer? Ficou linda",
+        "Essa taxa de administração é de 16%, diluída nas parcelas",
+    ],
+)
+def test_frases_parecidas_que_nao_sao_risco(text: str):
+    assert hits("consorcio", text) == []
 
 
 def test_pagamento_pelo_canal_oficial_nao_e_risco():
@@ -131,6 +160,13 @@ def test_severidade_e_explicacao_vem_do_playbook():
         ("Me envia a proposta em PDF?", ["pedido_cliente"]),
         ("Fechado, vamos fazer", ["sinal_compra"]),
         ("Onde eu assino?", ["sinal_compra"]),
+        ("posso ver a matrícula?", ["pedido_cliente"]),
+        ("me manda as fotos e a planta por favor", ["pedido_cliente"]),
+        ("quero uma simulação de consórcio de 200 mil", ["pedido_cliente"]),
+        ("quanto ta? e o frete pra Campinas?", ["pedido_cliente"]),
+        ("se for até 400 eu levo hoje", ["sinal_compra"]),
+        ("quero marcar pra semana que vem", ["sinal_compra"]),
+        ("posso pagar no cartão?", ["sinal_compra"]),
         ("Não achei caro não, o valor tá ok", []),
         ("Não tô vendo com mais ninguém, só com vocês", []),
     ],

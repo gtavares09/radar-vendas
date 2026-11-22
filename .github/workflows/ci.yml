@@ -43,6 +43,17 @@ jobs:
           name: cobertura
           path: coverage.xml
           if-no-files-found: ignore
+      - name: Avaliação do sistema inteiro (travas de qualidade)
+        run: uv run radar-evals run --suite ci --out evals-ci --check
+      - name: Relatório da avaliação no resumo da execução
+        if: always()
+        run: cat evals-ci/ci.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: avaliacao
+          path: evals-ci/
+          if-no-files-found: ignore
 
   backend-postgres:
     name: Backend (PostgreSQL + pgvector)

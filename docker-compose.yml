@@ -35,6 +35,8 @@ x-backend: &backend
     RADAR_LOG_LEVEL: ${RADAR_LOG_LEVEL:-INFO}
     RADAR_ALLOW_SIGNUP: ${RADAR_ALLOW_SIGNUP:-false}
     RADAR_METRICS_TOKEN: ${RADAR_METRICS_TOKEN:-}
+    # Requisições por minuto por usuário ou token (o teste de carga sobe este valor).
+    RADAR_RATE_LIMIT_PER_MINUTE: ${RADAR_RATE_LIMIT_PER_MINUTE:-240}
     # Primeiro uso
     RADAR_SEED_DEMO: ${RADAR_SEED_DEMO:-true}
     RADAR_DEMO_PASSWORD: ${RADAR_DEMO_PASSWORD:-}
@@ -71,6 +73,10 @@ x-backend: &backend
     RADAR_SMTP_STARTTLS: ${RADAR_SMTP_STARTTLS:-true}
     RADAR_TELEGRAM_BOT_TOKEN: ${RADAR_TELEGRAM_BOT_TOKEN:-}
     RADAR_WEBHOOK_ALLOW_PRIVATE_HOSTS: ${RADAR_WEBHOOK_ALLOW_PRIVATE_HOSTS:-false}
+    # WhatsApp oficial (Cloud API), modo espelho. Sem as chaves, o webhook fica desligado.
+    RADAR_WHATSAPP_CLOUD_VERIFY_TOKEN: ${RADAR_WHATSAPP_CLOUD_VERIFY_TOKEN:-}
+    RADAR_WHATSAPP_CLOUD_APP_SECRET: ${RADAR_WHATSAPP_CLOUD_APP_SECRET:-}
+    RADAR_WHATSAPP_CLOUD_ACCESS_TOKEN: ${RADAR_WHATSAPP_CLOUD_ACCESS_TOKEN:-}
     # WhatsApp ao vivo (perfil whatsapp). Sem o perfil, a página WhatsApp explica como ligar.
     RADAR_EVOLUTION_URL: ${RADAR_EVOLUTION_URL:-http://evolution:8080}
     RADAR_EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-dev-evolution-troque-esta-chave}
@@ -192,8 +198,16 @@ services:
       DB_POSTGRESDB_DATABASE: n8n
       DB_POSTGRESDB_USER: ${POSTGRES_USER:-postgres}
       DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      # Para os workflows de integrations/n8n: conferir a assinatura (crypto) e ler o .env.
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      RADAR_URL: http://api:8000
+      RADAR_WEBHOOK_SECRET: ${RADAR_WEBHOOK_SECRET:-}
+      RADAR_TOKEN: ${RADAR_TOKEN:-}
+      CANAL_DA_EQUIPE_URL: ${CANAL_DA_EQUIPE_URL:-}
     volumes:
       - n8n-data:/home/node/.n8n
+      - ./integrations/n8n:/radar-workflows:ro
     ports:
       - "127.0.0.1:5678:5678"
     depends_on:

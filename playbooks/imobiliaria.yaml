@@ -3,7 +3,7 @@
 
 id: imobiliaria
 nome: Imobiliária
-versao: 1
+versao: 2
 herda: generico
 # Fidelidade, troca e frete são do varejo: não valem para este setor.
 desativar: [condicoes-de-compra]
@@ -21,7 +21,7 @@ regras:
       - "(financiamento|credito)( (esta|ta|e|sai|ja esta))? (aprovad\\w*|garantid\\w*)"
       - "aprovacao garantida"
       - "(banco )?aprova com certeza"
-      - "valoriz\\w* \\d+%.{0,25}(certeza|garantid)"
+      - "valoriz\\w*.{0,30}(\\d+ ?%.{0,25}(certeza|garantid|pode escrever|anota)|com certeza|garantid|sem duvida)"
       - "(dobrar|dobra) o (seu )?dinheiro"
       - "garanto (inquilino|renda|aluguel)|aluga em uma semana"
 
@@ -37,6 +37,8 @@ regras:
       - "nao precisa nem olhar a matricula|sem certidao"
       - "condominio (ja )?(esta )?incluso"
       - "iptu e isento"
+      - "(nao tem|sem|nao paga|isento de|nem precisa pagar) (o )?(itbi|escritura|cartorio)"
+      - "compra direta.{0,25}(nao tem|nao paga|isent)"
     considera_negacao: false
 
 divulgacoes_obrigatorias:

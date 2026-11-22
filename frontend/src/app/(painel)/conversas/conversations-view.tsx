@@ -1,11 +1,12 @@
 "use client";
 
-import { FileArchive, Hourglass, Upload, X } from "lucide-react";
+import { Download, FileArchive, Hourglass, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { type DragEvent, useRef, useState } from "react";
 
 import {
   Button,
+  DownloadLink,
   Empty,
   ErrorNote,
   Loading,
@@ -215,7 +216,13 @@ export function ConversationsView() {
 
   return (
     <>
-      <PageTitle title="Conversas" />
+      <PageTitle title="Conversas">
+        {can(me, "exportar") ? (
+          <DownloadLink href="/api/v1/reports/conversations.csv">
+            <Download aria-hidden size={15} /> Exportar CSV
+          </DownloadLink>
+        ) : null}
+      </PageTitle>
       {can(me, "excluir") ? <PendingRemovals /> : null}
       {canImport ? <ImportForm onDone={() => void mutate()} /> : null}
       {error ? <ErrorNote error={error} /> : null}

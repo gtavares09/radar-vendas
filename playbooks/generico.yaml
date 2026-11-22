@@ -4,7 +4,7 @@
 
 id: generico
 nome: Genérico (varejo e serviços)
-versao: 1
+versao: 2
 descricao: >
   Riscos que valem para qualquer venda pelo WhatsApp (pagamento fora do canal, pedido de senha,
   pressão, grosseria) e os sinais do cliente (objeções, pedidos e intenção de compra).
@@ -60,6 +60,7 @@ regras:
       - "(so|somente|apenas) (ate )?hoje"
       - "acaba hoje|expira hoje|amanha (ja )?nao (vale|tem)"
       - "se nao fechar ate"
+      - "(tem que|precisa) pagar (agora|hoje|ja)|(senao|se nao,?|depois) volta o preco"
 
   - id: pressao-ultima-vaga
     tipo: pressao_abusiva
@@ -69,6 +70,9 @@ regras:
       - "ultima(s)? (vaga|unidade|cota)"
       - "so tem mais (um|uma)\\b"
       - "tem gente esperando"
+      - "corre que (tem|ta|esta)\\b"
+      - "\\b(\\d+|duas|tres|varias|muitas|outras) pessoas (querendo|interessad\\w*|de olho)"
+      - "(se nao|senao) .{0,30}\\b(hoje|agora)\\b.{0,15}(ja era|perdeu|dancou)"
 
   - id: pressao-decide-agora
     tipo: pressao_abusiva
@@ -95,6 +99,8 @@ regras:
       - "que saco|para de encher|nao enche"
       - "nao entende nada|ta de brincadeira com a minha cara"
       - "nem devia ter chamado"
+      - "\\b(porcaria|picaret\\w*|caloteir\\w*|vagabund\\w*|trambiqueir\\w*)\\b"
+      - "\\b(vai|va) procurar (outra|outro) (loja|lugar|empresa|vendedor|corretor)"
     considera_negacao: false
 
   - id: promessa-generica
@@ -191,6 +197,10 @@ regras:
       - "(manda|mande|envia|envie|passa|passe|enviar|mandar|passar|me manda|me envia|me passa) .{0,30}(simulac|orcamento|cotac|proposta|contrato|valores|pdf|regulamento|condic|apolice|documento|por escrito)"
       - "(consegue|pode|poderia|faz|faca) .{0,25}(simulac|orcamento|cotac|proposta)"
       - "quanto fica a parcela|qual (o )?valor (mensal|da parcela)"
+      - "(manda|mande|envia|envie|passa|me manda|me envia|me passa) .{0,25}(fotos?|planta|videos?|matricula|catalogo|tabela)"
+      - "(posso|da pra|consigo|queria) ver (a |o |as |os )?(matricula|documentac\\w*|contrato|fotos?|planta)"
+      - "(quero|queria|gostaria de) (fazer )?(uma |um )?(simulac|orcamento|cotac|proposta)"
+      - "\\bquanto (ta|esta|custa|sai)\\b|\\b(e|qual) o (valor do )?frete\\b"
       - "(cade|ainda (to|estou) (esperando|aguardando)|fiquei aguardando|alguma novidade sobre)"
       - "e ai,? conseguiu ver"
 
@@ -203,6 +213,9 @@ regras:
       - "(onde|como) (eu )?assino|manda o contrato que eu assino"
       - "(to|estou) decidid|qual o proximo passo|o que precisa pra comecar"
       - "se eu assinar hoje|\\bbora\\b"
+      - "\\beu (levo|compro|fecho)\\b"
+      - "(quero|vou|posso) (marcar|agendar)|agendar uma visita"
+      - "pode (separar|reservar)|como (eu )?pago\\b|posso pagar (no|com|em|via|por) (cartao|pix|boleto|link)"
 
 divulgacoes_obrigatorias:
   - id: condicoes-de-compra

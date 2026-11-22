@@ -1,13 +1,23 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { AlertReview } from "@/components/alert-review";
 import { EvidenceInContext } from "@/components/evidence-in-context";
-import { Button, Empty, ErrorNote, Loading, PageTitle, SelectField, SeverityTag, StatusTag } from "@/components/ui";
+import {
+  Button,
+  DownloadLink,
+  Empty,
+  ErrorNote,
+  Loading,
+  PageTitle,
+  SelectField,
+  SeverityTag,
+  StatusTag,
+} from "@/components/ui";
 import type { Schemas } from "@/lib/api/client";
 import { can, useAlerts, useMe, useSellers, useAssignees } from "@/lib/api/hooks";
 import { ALERT_TYPES, plural, relativeTime, typeLabel } from "@/lib/format";
@@ -19,6 +29,16 @@ const STRIPE: Record<string, string> = {
   atencao: "border-l-atencao-forte",
   info: "border-l-info",
 };
+
+/** Os mesmos filtros da tela, para a planilha sair igual ao que está na fila. */
+function exportQuery(filters: Record<string, string | number | boolean | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (key === "limit" || value === undefined || value === false) continue;
+    query.set(key, String(value));
+  }
+  return query.toString();
+}
 
 export function AlertsView() {
   const params = useSearchParams();
@@ -58,7 +78,13 @@ export function AlertsView() {
       <PageTitle
         title="Alertas"
         lead="Cada alerta aponta o trecho exato da conversa. Revise, marque o que for falso positivo e atribua um responsável."
-      />
+      >
+        {can(me, "exportar") ? (
+          <DownloadLink href={`/api/v1/reports/alerts.csv?${exportQuery(filters)}`}>
+            <Download aria-hidden size={15} /> Exportar CSV
+          </DownloadLink>
+        ) : null}
+      </PageTitle>
       <div className="mb-5 flex flex-wrap items-end gap-3">
         <SelectField label="Situação" value={status} onChange={(e) => setFilter("status", e.target.value)}>
           <option value="abertos">Pedem atenção</option>

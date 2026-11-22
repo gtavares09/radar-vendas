@@ -19,13 +19,17 @@ from radar.api.routers import (
     api_tokens,
     audit,
     auth,
+    coach,
     conversations,
     health,
     imports,
     insights,
+    integrations,
     playbooks,
     privacy,
     removals,
+    reports,
+    search,
     sellers,
     tenant,
     users,
@@ -71,6 +75,8 @@ TAGS = [
         "name": "whatsapp",
         "description": "WhatsApp conectado por QR code (Evolution API): estado e conexão.",
     },
+    {"name": "relatórios", "description": "Exportações em CSV e relatórios em PDF."},
+    {"name": "coach", "description": "Sugestão de resposta, boas respostas e feedback."},
     {"name": "auditoria", "description": "Trilha de auditoria."},
 ]
 
@@ -141,16 +147,21 @@ def create_app() -> FastAPI:
         sellers,
         imports,
         conversations,
+        search,
         alerts,
         insights,
+        coach,
         playbooks,
         privacy,
         removals,
         whatsapp,
+        integrations,
+        reports,
         api_tokens,
         audit,
     ):
         v1.include_router(module.router)
     v1.include_router(whatsapp.webhook_router)
+    v1.include_router(integrations.cloud_webhook_router)
     app.include_router(v1)
     return app

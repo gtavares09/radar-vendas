@@ -231,3 +231,16 @@ export function Meter({
     </div>
   );
 }
+
+/** Link de download (CSV, PDF) com a cara de um botão. A sessão vai no cookie da própria origem. */
+export function DownloadLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      download
+      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-linha-forte bg-folha px-3.5 py-2 text-sm font-semibold text-tinta transition-colors hover:border-tinta"
+    >
+      {children}
+    </a>
+  );
+}

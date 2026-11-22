@@ -553,7 +553,7 @@ def enqueue_idle_conversations(settings: Settings, now: datetime | None = None) 
                 Conversation.analyzed_at,
                 Conversation.started_at,
             ).where(
-                Conversation.source == ImportSource.EVOLUTION,
+                Conversation.source.in_([ImportSource.EVOLUTION, ImportSource.WHATSAPP_CLOUD]),
                 Conversation.status == ConversationStatus.AGUARDANDO,
             )
         ).all()

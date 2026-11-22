@@ -63,6 +63,73 @@ def enqueue_conversation(conversation_id: uuid.UUID, tenant_id: uuid.UUID) -> No
     )
 
 
+def recheck_conversation_job(conversation_id: str, tenant_id: str) -> None:
+    from radar.services.analysis import recheck_conversation
+
+    recheck_conversation(uuid.UUID(conversation_id), uuid.UUID(tenant_id))
+
+
+def enqueue_recheck(conversation_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
+    enqueue(
+        recheck_conversation_job,
+        str(conversation_id),
+        str(tenant_id),
+        job_id=f"reavaliar-{conversation_id}",
+        job_timeout=CONVERSATION_TIMEOUT,
+    )
+
+
+def deliver_webhook_job(delivery_id: str, tenant_id: str) -> None:
+    from radar.services.webhooks import deliver
+
+    deliver(uuid.UUID(delivery_id), uuid.UUID(tenant_id))
+
+
+def notify_alerts_job(tenant_id: str, conversation_id: str, alert_ids: list[str]) -> None:
+    from radar.services.notifications import notify_alerts
+
+    notify_alerts(
+        uuid.UUID(tenant_id), uuid.UUID(conversation_id), [uuid.UUID(a) for a in alert_ids]
+    )
+
+
+def enqueue_webhook(
+    delivery_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    *,
+    attempt: int,
+    delay: timedelta | None = None,
+) -> None:
+    enqueue(
+        deliver_webhook_job,
+        str(delivery_id),
+        str(tenant_id),
+        job_id=f"webhook-{delivery_id}-{attempt}",
+        delay=delay,
+        job_timeout=120,
+    )
+
+
+def enqueue_notifications(
+    tenant_id: uuid.UUID, conversation_id: uuid.UUID, alert_ids: list[uuid.UUID]
+) -> None:
+    enqueue(
+        notify_alerts_job,
+        str(tenant_id),
+        str(conversation_id),
+        [str(a) for a in alert_ids],
+        job_timeout=120,
+    )
+
+
+@periodic("webhooks_atrasados", every=timedelta(minutes=5))
+def retry_overdue_webhooks() -> None:
+    """Reenfileira entregas de webhook que ficaram para trás (worker reiniciado no meio)."""
+    from radar.services.webhooks import retry_overdue
+
+    retry_overdue()
+
+
 @periodic("heartbeat", every=timedelta(minutes=5))
 def heartbeat() -> None:
     """Prova de vida do conjunto agendador → fila → worker."""
@@ -76,6 +143,14 @@ def analyze_idle_whatsapp() -> None:
     from radar.integrations.whatsapp import enqueue_idle_conversations
 
     enqueue_idle_conversations(get_settings())
+
+
+@periodic("conversas_paradas", every=timedelta(minutes=15))
+def recheck_quiet_conversations() -> None:
+    """Reavalia conversas ao vivo paradas: cliente esperando resposta, follow-up que faltou."""
+    from radar.services.analysis import enqueue_due_rechecks
+
+    enqueue_due_rechecks()
 
 
 @periodic("retencao", every=timedelta(hours=6))

@@ -247,6 +247,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coach/conversations/{conversation_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Feedback da gestão sobre uma conversa */
+        get: operations["list_notes_api_v1_coach_conversations__conversation_id__notes_get"];
+        put?: never;
+        /**
+         * Dar feedback ao vendedor
+         * @description O texto é mascarado antes de ser gravado (pode citar o cliente pelo nome).
+         */
+        post: operations["add_note_api_v1_coach_conversations__conversation_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Biblioteca de boas respostas */
+        get: operations["list_library_api_v1_coach_library_get"];
+        put?: never;
+        /** Guardar uma boa resposta na biblioteca */
+        post: operations["add_to_library_api_v1_coach_library_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/library/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Respostas que a análise avaliou como boas */
+        get: operations["library_candidates_api_v1_coach_library_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/library/{example_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Tirar da biblioteca */
+        delete: operations["delete_example_api_v1_coach_library__example_id__delete"];
+        options?: never;
+        head?: never;
+        /** Alterar exemplo */
+        patch: operations["update_example_api_v1_coach_library__example_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/coach/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meu desempenho e o feedback que recebi
+         * @description O vendedor vê a própria evolução (sem precisar da visão da equipe) e o feedback da
+         *     gestão. Quem não está ligado a um cadastro de vendedor recebe só a biblioteca.
+         */
+        get: operations["my_coaching_api_v1_coach_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coach/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Como eu responderia isso?
+         * @description Sugestão para responder uma mensagem do cliente: exemplos da biblioteca, o que o playbook
+         *     recomenda e, com LLM, uma resposta pronta. Texto colado é mascarado antes de tudo.
+         */
+        post: operations["reply_api_v1_coach_reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations": {
         parameters: {
             query?: never;
@@ -416,6 +532,225 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Insights da equipe
+         * @description Objeções que mais aparecem e quem as trata melhor, alertas que subiram em relação ao
+         *     período anterior, tempo de resposta e pedidos esquecidos por vendedor.
+         */
+        get: operations["get_team_insights_api_v1_insights_team_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar canais de alerta */
+        get: operations["list_channels_api_v1_integrations_channels_get"];
+        put?: never;
+        /** Criar canal de alerta */
+        post: operations["create_channel_api_v1_integrations_channels_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/channels/{channel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Excluir canal */
+        delete: operations["delete_channel_api_v1_integrations_channels__channel_id__delete"];
+        options?: never;
+        head?: never;
+        /** Alterar canal */
+        patch: operations["update_channel_api_v1_integrations_channels__channel_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/integrations/channels/{channel_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enviar aviso de teste */
+        post: operations["send_test_channel_api_v1_integrations_channels__channel_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/deliveries/{delivery_id}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reenviar uma entrega */
+        post: operations["resend_delivery_api_v1_integrations_deliveries__delivery_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O que está configurado */
+        get: operations["status_api_v1_integrations_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar webhooks */
+        get: operations["list_webhooks_api_v1_integrations_webhooks_get"];
+        put?: never;
+        /**
+         * Criar webhook
+         * @description O segredo da assinatura aparece **uma única vez**, nesta resposta.
+         */
+        post: operations["create_webhook_api_v1_integrations_webhooks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/webhooks/{endpoint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Excluir webhook */
+        delete: operations["delete_webhook_api_v1_integrations_webhooks__endpoint_id__delete"];
+        options?: never;
+        head?: never;
+        /** Alterar webhook */
+        patch: operations["update_webhook_api_v1_integrations_webhooks__endpoint_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/integrations/webhooks/{endpoint_id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Últimas entregas de um webhook */
+        get: operations["list_deliveries_api_v1_integrations_webhooks__endpoint_id__deliveries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/webhooks/{endpoint_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar um evento de teste
+         * @description Manda um ``ping`` assinado na hora e devolve o resultado da entrega.
+         */
+        post: operations["send_test_webhook_api_v1_integrations_webhooks__endpoint_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/whatsapp-cloud/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Números da WhatsApp Cloud API */
+        get: operations["list_cloud_numbers_api_v1_integrations_whatsapp_cloud_numbers_get"];
+        put?: never;
+        /** Ligar um número da Cloud API a um vendedor */
+        post: operations["create_cloud_number_api_v1_integrations_whatsapp_cloud_numbers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/whatsapp-cloud/numbers/{number_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Desligar um número */
+        delete: operations["delete_cloud_number_api_v1_integrations_whatsapp_cloud_numbers__number_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -654,6 +989,104 @@ export interface paths {
         put?: never;
         /** Recusar um pedido de remoção (a conversa fica) */
         post: operations["reject_api_v1_removal_requests__request_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/alerts.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar alertas (CSV)
+         * @description Uma linha por alerta, com a evidência mascarada, o status da revisão e o responsável.
+         */
+        get: operations["alerts_csv_api_v1_reports_alerts_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/conversations.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar conversas (CSV)
+         * @description Uma linha por conversa: vendedor, cliente (pseudônimo), contagens, nota e alertas.
+         */
+        get: operations["conversations_csv_api_v1_reports_conversations_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sellers/{seller_id}.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Relatório de um vendedor (PDF) */
+        get: operations["seller_report_api_v1_reports_sellers__seller_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/team.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Relatório da equipe (PDF)
+         * @description Resumo do período, nota por semana, equipe, objeções, alertas e insights.
+         */
+        get: operations["team_report_api_v1_reports_team_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar nas conversas
+         * @description Ex.: "cliente achou caro", "pediu desconto", "pagamento por fora". Vendedores buscam só
+         *     nas próprias conversas.
+         */
+        get: operations["search_conversations_api_v1_search_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -905,6 +1338,19 @@ export interface components {
          * @enum {string}
          */
         AlertStatus: "aberto" | "em_revisao" | "confirmado" | "resolvido" | "falso_positivo";
+        /** AlertTrendOut */
+        AlertTrendOut: {
+            /** Change */
+            change: number;
+            /** Current */
+            current: number;
+            /** Label */
+            label: string;
+            /** Previous */
+            previous: number;
+            /** Type */
+            type: string;
+        };
         /** AlertUpdate */
         AlertUpdate: {
             /** Assigned To User Id */
@@ -978,6 +1424,40 @@ export interface components {
             suggestion: string;
             /** Summary */
             summary: string;
+        };
+        /** AnswerExampleOut */
+        AnswerExampleOut: {
+            /** Answer */
+            answer: string;
+            /** Conversation Id */
+            conversation_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Label */
+            label: string;
+            /**
+             * Label Name
+             * @default
+             */
+            label_name?: string;
+            /** Note */
+            note: string;
+            /** Seller Id */
+            seller_id: string | null;
+            /** Situation */
+            situation: string;
+            /** Title */
+            title: string;
         };
         /** ApiTokenCreate */
         ApiTokenCreate: {
@@ -1126,12 +1606,140 @@ export interface components {
             /** Weekdays */
             weekdays?: number[];
         };
+        /** CandidateOut */
+        CandidateOut: {
+            /** Answer */
+            answer: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Label */
+            label: string;
+            /** Label Name */
+            label_name: string;
+            /** Message Index */
+            message_index: number;
+            /** Seller Name */
+            seller_name: string;
+            /** Situation */
+            situation: string;
+        };
         /** ChangePasswordIn */
         ChangePasswordIn: {
             /** Current Password */
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** ChannelIn */
+        ChannelIn: {
+            /** Alert Types */
+            alert_types?: string[];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active?: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "email" | "telegram";
+            /**
+             * Min Severity
+             * @default critico
+             * @enum {string}
+             */
+            min_severity?: "critico" | "atencao" | "info";
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /** Target */
+            target: string;
+        };
+        /** ChannelOut */
+        ChannelOut: {
+            /** Alert Types */
+            alert_types: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Kind */
+            kind: string;
+            /** Last Error */
+            last_error: string;
+            /** Last Sent At */
+            last_sent_at: string | null;
+            /** Min Severity */
+            min_severity: string;
+            /** Name */
+            name: string;
+            /** Target */
+            target: string;
+        };
+        /** ChannelUpdate */
+        ChannelUpdate: {
+            /** Alert Types */
+            alert_types?: string[] | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Min Severity */
+            min_severity?: ("critico" | "atencao" | "info") | null;
+            /** Name */
+            name?: string | null;
+            /** Target */
+            target?: string | null;
+        };
+        /** CloudNumberIn */
+        CloudNumberIn: {
+            /**
+             * Display Phone
+             * @default
+             */
+            display_phone?: string;
+            /** Phone Number Id */
+            phone_number_id: string;
+            /**
+             * Seller Id
+             * Format: uuid
+             */
+            seller_id: string;
+        };
+        /** CloudNumberOut */
+        CloudNumberOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Event At */
+            last_event_at: string | null;
+            /** Phone Number Id */
+            phone_number_id: string;
+            /** Phone Tail */
+            phone_tail: string;
+            /**
+             * Seller Id
+             * Format: uuid
+             */
+            seller_id: string;
+            /** Seller Name */
+            seller_name: string;
         };
         /** ConversationDetail */
         ConversationDetail: {
@@ -1325,6 +1933,78 @@ export interface components {
             /** Points */
             points: number;
         };
+        /** DeliveryOut */
+        DeliveryOut: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Delivered At */
+            delivered_at: string | null;
+            /**
+             * Endpoint Id
+             * Format: uuid
+             */
+            endpoint_id: string;
+            /** Error */
+            error: string;
+            /** Event */
+            event: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Next Attempt At */
+            next_attempt_at: string | null;
+            /** Response Status */
+            response_status: number | null;
+            /** Status */
+            status: string;
+        };
+        /** EventOut */
+        EventOut: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+        };
+        /** ExampleIn */
+        ExampleIn: {
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Label */
+            label: string;
+            /** Message Index */
+            message_index: number;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        };
+        /** ExampleUpdate */
+        ExampleUpdate: {
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Label */
+            label?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Title */
+            title?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1377,6 +2057,22 @@ export interface components {
          * @enum {string}
          */
         ImportStatus: "pendente" | "processando" | "concluido" | "falhou";
+        /**
+         * IntegrationStatusOut
+         * @description O que está configurado no servidor (``.env``), para o painel explicar o que falta.
+         */
+        IntegrationStatusOut: {
+            /** Email */
+            email: boolean;
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+            /** Telegram */
+            telegram: boolean;
+            /** Webhook Private Hosts */
+            webhook_private_hosts: boolean;
+            /** Whatsapp Cloud */
+            whatsapp_cloud: boolean;
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -1499,6 +2195,109 @@ export interface components {
             /** Text Available */
             text_available: boolean;
             transcription_status: components["schemas"]["TranscriptionStatus"];
+        };
+        /** MyCoachingOut */
+        MyCoachingOut: {
+            /** Library Size */
+            library_size: number;
+            /** Notes */
+            notes: components["schemas"]["MyNoteOut"][];
+            performance: components["schemas"]["SellerPerformanceOut"] | null;
+            /** Unread Notes */
+            unread_notes: number;
+        };
+        /** MyNoteOut */
+        MyNoteOut: {
+            /** Author Name */
+            author_name: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Customer Label
+             * @default
+             */
+            customer_label?: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message Index */
+            message_index: number | null;
+            /** Read At */
+            read_at: string | null;
+            /** Text */
+            text: string;
+        };
+        /** NoteIn */
+        NoteIn: {
+            /** Message Index */
+            message_index?: number | null;
+            /** Text */
+            text: string;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /** Author Name */
+            author_name: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message Index */
+            message_index: number | null;
+            /** Read At */
+            read_at: string | null;
+            /** Text */
+            text: string;
+        };
+        /** ObjectionInsightOut */
+        ObjectionInsightOut: {
+            /** Answered Pct */
+            answered_pct: number;
+            /** Bem Pct */
+            bem_pct: number;
+            /** Best Seller */
+            best_seller: string | null;
+            /** Best Seller Pct */
+            best_seller_pct: number | null;
+            /** Conversations */
+            conversations: number;
+            /** Label */
+            label: string;
+            /** Mal Pct */
+            mal_pct: number;
+            /** Parcial Pct */
+            parcial_pct: number;
+            /** Quality Pct */
+            quality_pct: number;
+            /** Sem Resposta Pct */
+            sem_resposta_pct: number;
+            /** Share Of Conversations */
+            share_of_conversations: number;
+            /** Total */
+            total: number;
+            /** Type */
+            type: string;
         };
         /** ObjectionStatsOut */
         ObjectionStatsOut: {
@@ -1752,6 +2551,41 @@ export interface components {
          * @enum {string}
          */
         RemovalStatus: "pendente" | "aprovado" | "recusado";
+        /**
+         * ReplyIn
+         * @description Ou uma mensagem do cliente numa conversa, ou um texto colado.
+         */
+        ReplyIn: {
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /** Message Index */
+            message_index?: number | null;
+            /** Playbook */
+            playbook?: string | null;
+            /** Text */
+            text?: string | null;
+        };
+        /** ReplyOut */
+        ReplyOut: {
+            /** Avoid */
+            avoid: string[];
+            /** Customer Text */
+            customer_text: string;
+            /** Examples */
+            examples: components["schemas"]["AnswerExampleOut"][];
+            /** Label */
+            label: string | null;
+            /** Label Name */
+            label_name: string | null;
+            /** Llm Error */
+            llm_error: string | null;
+            /** Source */
+            source: string;
+            /** Suggestion */
+            suggestion: string;
+            /** Tips */
+            tips: string[];
+        };
         /** RetentionPolicyOut */
         RetentionPolicyOut: {
             /** Retention Conversation Days */
@@ -1800,6 +2634,54 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** SearchHitOut */
+        SearchHitOut: {
+            /** After */
+            after: components["schemas"]["SearchMessageOut"][];
+            /** Before */
+            before: components["schemas"]["SearchMessageOut"][];
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Customer Label */
+            customer_label: string;
+            /** Matched Terms */
+            matched_terms: string[];
+            message: components["schemas"]["SearchMessageOut"];
+            /** Score */
+            score: number;
+            /** Seller Name */
+            seller_name: string | null;
+            /** Semantic */
+            semantic: number | null;
+        };
+        /** SearchMessageOut */
+        SearchMessageOut: {
+            /** Index Position */
+            index_position: number;
+            /** Sender */
+            sender: string;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /** Text */
+            text: string;
+        };
+        /** SearchOut */
+        SearchOut: {
+            /** Hits */
+            hits: components["schemas"]["SearchHitOut"][];
+            /** Mode */
+            mode: string;
+            /** Query */
+            query: string;
+            /** Terms */
+            terms: string[];
+        };
         /** SellerBrief */
         SellerBrief: {
             /** Display Name */
@@ -1816,6 +2698,22 @@ export interface components {
             aliases?: string[];
             /** Display Name */
             display_name: string;
+        };
+        /** SellerHabitsOut */
+        SellerHabitsOut: {
+            /** Median Reply Minutes */
+            median_reply_minutes: number | null;
+            /** Name */
+            name: string;
+            /** Requests */
+            requests: number;
+            /** Requests Unanswered */
+            requests_unanswered: number;
+            /**
+             * Seller Id
+             * Format: uuid
+             */
+            seller_id: string;
         };
         /** SellerOut */
         SellerOut: {
@@ -1965,6 +2863,30 @@ export interface components {
             /** Conversations */
             conversations: components["schemas"]["SubjectConversationOut"][];
         };
+        /** TeamInsightsOut */
+        TeamInsightsOut: {
+            /** Alerts */
+            alerts: components["schemas"]["AlertTrendOut"][];
+            /** Conversations */
+            conversations: number;
+            /** Highlights */
+            highlights: string[];
+            /** Objections */
+            objections: components["schemas"]["ObjectionInsightOut"][];
+            /** Period Days */
+            period_days: number;
+            /** Previous Conversations */
+            previous_conversations: number;
+            /**
+             * Reference Date
+             * Format: date
+             */
+            reference_date: string;
+            /** Sellers */
+            sellers: components["schemas"]["SellerHabitsOut"][];
+            /** Team Median Reply Minutes */
+            team_median_reply_minutes: number | null;
+        };
         /** TenantOut */
         TenantOut: {
             /** Default Playbook */
@@ -2041,6 +2963,16 @@ export interface components {
             /** Name */
             name?: string | null;
             settings?: components["schemas"]["TenantSettings"] | null;
+        };
+        /** TestResultOut */
+        TestResultOut: {
+            /**
+             * Detail
+             * @default
+             */
+            detail?: string;
+            /** Ok */
+            ok: boolean;
         };
         /**
          * TokenScope
@@ -2136,6 +3068,68 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** WebhookIn */
+        WebhookIn: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Events */
+            events?: string[];
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active?: boolean;
+            /** Url */
+            url: string;
+        };
+        /** WebhookOut */
+        WebhookOut: {
+            /** Consecutive Failures */
+            consecutive_failures: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Events */
+            events: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Last Failure At */
+            last_failure_at: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Secret */
+            secret?: string | null;
+            /** Url */
+            url: string;
+        };
+        /** WebhookUpdate */
+        WebhookUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Events */
+            events?: string[] | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /**
+             * Rotate Secret
+             * @default false
+             */
+            rotate_secret?: boolean;
+            /** Url */
+            url?: string | null;
         };
         /** WeekOut */
         WeekOut: {
@@ -2645,6 +3639,273 @@ export interface operations {
             };
         };
     };
+    list_notes_api_v1_coach_conversations__conversation_id__notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_note_api_v1_coach_conversations__conversation_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_library_api_v1_coach_library_get: {
+        parameters: {
+            query?: {
+                label?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerExampleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_to_library_api_v1_coach_library_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExampleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerExampleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_candidates_api_v1_coach_library_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateOut"][];
+                };
+            };
+        };
+    };
+    delete_example_api_v1_coach_library__example_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                example_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_example_api_v1_coach_library__example_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                example_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExampleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerExampleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_coaching_api_v1_coach_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCoachingOut"];
+                };
+            };
+        };
+    };
+    reply_api_v1_coach_reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_conversations_api_v1_conversations_get: {
         parameters: {
             query?: {
@@ -3035,6 +4296,500 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImportOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_team_insights_api_v1_insights_team_get: {
+        parameters: {
+            query?: {
+                /** @description Tamanho do período, em dias */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamInsightsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_channels_api_v1_integrations_channels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"][];
+                };
+            };
+        };
+    };
+    create_channel_api_v1_integrations_channels_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_channel_api_v1_integrations_channels__channel_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_channel_api_v1_integrations_channels__channel_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_test_channel_api_v1_integrations_channels__channel_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_delivery_api_v1_integrations_deliveries__delivery_id__resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delivery_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_integrations_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationStatusOut"];
+                };
+            };
+        };
+    };
+    list_webhooks_api_v1_integrations_webhooks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookOut"][];
+                };
+            };
+        };
+    };
+    create_webhook_api_v1_integrations_webhooks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_webhook_api_v1_integrations_webhooks__endpoint_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                endpoint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_webhook_api_v1_integrations_webhooks__endpoint_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                endpoint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_deliveries_api_v1_integrations_webhooks__endpoint_id__deliveries_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                endpoint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_test_webhook_api_v1_integrations_webhooks__endpoint_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                endpoint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cloud_numbers_api_v1_integrations_whatsapp_cloud_numbers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudNumberOut"][];
+                };
+            };
+        };
+    };
+    create_cloud_number_api_v1_integrations_whatsapp_cloud_numbers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloudNumberIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloudNumberOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cloud_number_api_v1_integrations_whatsapp_cloud_numbers__number_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3457,6 +5212,179 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RemovalRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alerts_csv_api_v1_reports_alerts_csv_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["AlertStatus"] | null;
+                severity?: string | null;
+                type?: string | null;
+                seller_id?: string | null;
+                open_only?: boolean;
+                /** @description A partir de (ISO 8601) */
+                date_from?: string | null;
+                /** @description Até (ISO 8601) */
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conversations_csv_api_v1_reports_conversations_csv_get: {
+        parameters: {
+            query?: {
+                seller_id?: string | null;
+                status?: components["schemas"]["ConversationStatus"] | null;
+                /** @description A partir de (ISO 8601) */
+                date_from?: string | null;
+                /** @description Até (ISO 8601) */
+                date_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seller_report_api_v1_reports_sellers__seller_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_report_api_v1_reports_team_pdf_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_conversations_api_v1_search_get: {
+        parameters: {
+            query: {
+                /** @description O que procurar, em português */
+                q: string;
+                seller_id?: string | null;
+                sender?: ("vendedor" | "cliente") | null;
+                days?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOut"];
                 };
             };
             /** @description Validation Error */

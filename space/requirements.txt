@@ -1,0 +1,16 @@
+# Dependências do Space (o pacote `radar` vai junto, copiado por scripts/publish_hf.py).
+# Só o caminho da análise em memória: sem API, banco, fila nem transcrição.
+gradio==6.32.0
+pydantic>=2.10
+pydantic-settings>=2.6
+structlog>=24.4
+pyyaml>=6.0.2
+rapidfuzz>=3.10
+cryptography>=44.0
+httpx>=0.28
+numpy>=2.0
+tzdata>=2024.2
+# Modelos próprios (opcionais: só carregam com RADAR_NER_HUB_ID / RADAR_CLASSIFIER_HUB_ID)
+onnxruntime>=1.20
+tokenizers>=0.21
+huggingface-hub>=0.27

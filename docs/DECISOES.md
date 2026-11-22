@@ -469,3 +469,189 @@ desconecta pelo painel).
 **Motivo:** com o número inteiro conectado, conversas pessoais vão entrar; o vendedor precisa de um
 caminho para tirá-las, mas, se apagasse sozinho, poderia esconder justamente as conversas com
 problema. A auditoria depois do fato não devolve a conversa apagada.
+
+## D56 — Análise em memória (`radar.offline`) como caminho único fora do worker
+**Decisão:** um módulo sem banco nem API faz export (ou texto colado) → parser → identificação →
+máscara → análise, com as mesmas funções do pipeline. A CLI (`radar analyze`), o Space e os evals
+usam esse caminho; o resultado só expõe texto mascarado (`to_dict()` não leva nomes nem o
+original, e os trechos originais ficam fora do `repr`).
+**Alternativas:** os evals chamarem o pipeline com SQLite; cada consumidor montar a sua sequência.
+**Motivo:** o que é avaliado e o que é demonstrado têm de ser o mesmo código que roda no worker.
+Uma sequência por consumidor divergiria na primeira mudança de etapa.
+
+## D57 — Evals do sistema inteiro com travas na CI
+**Decisão:** `radar-evals` roda conjuntos fixos (desafio, amostras e, na suíte completa, o split de
+teste do gerador) pelo caminho real, exportando cada conversa num dos quatro formatos do WhatsApp,
+e mede alertas por conversa e por mensagem, alertas críticos falsos, cobertura da máscara,
+identificação do vendedor, nota por perfil, tempo e tokens. A suíte `ci` roda sem rede e sem
+modelos, e travas com os valores da versão 1.0 menos uma folga quebram a CI. Com `--judge`, um
+segundo LLM (outra ordem de provedores) dá nota de 1 a 5 para resumo, sugestão e alertas, vendo só
+o texto mascarado.
+**Alternativas:** só os relatórios dos modelos (`training/reports`); evals só com LLM; travas
+relativas ao último relatório versionado.
+**Motivo:** os relatórios dos modelos não mostram o que o gestor vê na fila. Foi assim que
+apareceram três problemas reais: objeção sem resposta nunca era detectada sem LLM, o LLM marcava
+pedido pendente em mensagem do vendedor, e nomes em minúsculas escapavam da máscara sem o NER.
+Travas absolutas são simples de ler e de discutir num pull request.
+
+## D58 — Fusão desconfia de "não atendido" quando há entrega logo depois
+**Decisão:** pedido e sinal de compra vindos do LLM só valem em mensagem do cliente. "Pedido não
+atendido" vira atendido se o vendedor entregou algo (proposta, simulação, valores) nas mensagens
+seguintes, e "sinal ignorado" vira tratado se o vendedor respondeu de fato (não só "ok"). O
+descarte fica no rastro da análise. Sem LLM, resposta do vendedor que só pede dados, confirma ou
+se despede não conta como resposta à objeção.
+**Alternativas:** confiar no LLM; exigir concordância do LLM com a heurística em tudo.
+Também: um alerta de risco por mensagem (o LLM não cria outro tipo para a frase que a regra já
+marcou), e o prompt diz o que não é "informação enganosa" (elogio genérico, preço informado) nem
+"dado pessoal indevido" (pedir CPF para simular).
+**Motivo:** medido com o Gemini Flash-Lite e a Groq nos evals: 7 de 9 "pedidos sem resposta" do LLM
+eram falsos, alguns apontando a mensagem do próprio vendedor, e 4 alertas críticos eram de frases
+inofensivas. A precisão dos alertas com LLM foi de 73% para 79–91% (varia por execução) e a dos
+críticos para 91–100%, sem perder revocação. Alerta falso de oportunidade cansa o gestor tanto quanto o
+de risco (D51).
+
+## D59 — Space do Hugging Face montado na publicação, sem PyTorch e sem banco
+**Decisão:** `space/` tem só a interface (Gradio) e o HTML; `scripts/publish_hf.py space` monta
+`data/hf/space` com o pacote `radar` copiado, os playbooks e as amostras sintéticas, e publica.
+O Space usa `radar.offline`, não grava nada, desliga a telemetria do Gradio, limita o uso do LLM
+por hora (as cotas grátis são do dono) e só manda texto mascarado ao provedor. Os exemplos são
+analisados a partir do zip, que traz o título da conversa e a transcrição dos áudios.
+**Alternativas:** instalar o backend inteiro do GitHub no Space; um Space com a API e o painel.
+**Motivo:** o Space sobe em segundos com dependências leves (sem FastAPI, SQLAlchemy nem
+faster-whisper), e o código publicado é exatamente o do commit. A interface do Space não precisa
+do painel: o que se quer mostrar é a máscara, os alertas com evidência e a nota.
+
+## D60 — Webhooks de saída assinados, com entrega registrada e sem rede interna
+**Decisão:** cada evento (`alerta.criado`, `analise.concluida`) vira uma linha em
+`webhook_deliveries` por endereço assinante, com o corpo fixo, e um job tenta entregar. Assinatura
+HMAC-SHA256 de `"<timestamp>.<corpo>"` nos cabeçalhos `X-Radar-Timestamp` e `X-Radar-Signature`
+(o formato de Stripe e GitHub, que quem integra já conhece). Novas tentativas em 30 s, 2 min,
+10 min, 1 h e 6 h, depois `falhou` com reenvio pelo painel; o agendador recoloca na fila o que
+ficou para trás. Endereço interno é recusado no cadastro e de novo na entrega (o DNS pode mudar),
+sem seguir redirecionamento; `RADAR_WEBHOOK_ALLOW_PRIVATE_HOSTS` libera para o N8N local. O
+segredo é cifrado no banco e só aparece ao ser gerado. Os avisos por e-mail e Telegram usam o
+mesmo gatilho (alertas novos de uma análise), um aviso por conversa.
+**Alternativas:** mandar o evento direto da análise, sem fila; assinar só o corpo, sem timestamp;
+avisar a cada alerta.
+**Motivo:** um CRM fora do ar não pode travar nem atrasar a análise, e a entrega registrada mostra
+para a gestão o que chegou. Sem timestamp, um evento capturado poderia ser reenviado para sempre.
+Um aviso por alerta numa importação grande lotaria a caixa da gestão. Um teste pegou o segredo
+saindo na listagem dos webhooks (o modelo lia o atributo da linha); a resposta agora é montada
+campo a campo.
+
+## D61 — WhatsApp Cloud API oficial em modo espelho, pelo mesmo caminho do WhatsApp conectado
+**Decisão:** webhook público `/api/v1/integrations/whatsapp-cloud/webhook` (verificação GET com
+token e evento POST com `X-Hub-Signature-256` obrigatória), lendo `messages` (cliente) e
+`smb_message_echoes` (vendedor no app Business em coexistência). Cada `phone_number_id` é ligado a
+um vendedor; a conversa usa `wac:<número>:<HMAC do contato>` como chave, fica `aguardando` e
+entra na mesma análise depois da pausa que o WhatsApp conectado por QR (D54). Áudio é baixado na
+hora pela Graph API.
+**Alternativas:** responder pelo Radar (não é o papel de um supervisor); configuração por empresa
+das chaves da Meta.
+**Motivo:** quem já tem a API oficial não deveria precisar da Evolution (não oficial, D54). Uma
+chave de app por instalação cobre o caso comum (uma empresa por instalação) sem guardar segredo
+da Meta no banco. Limitação documentada: mensagem enviada por outra ferramenta via API não chega
+como eco, só o status.
+
+## D62 — Busca híbrida: vetor do texto mascarado + palavras, com o modelo opcional
+**Decisão:** uma etapa nova do pipeline (`busca`) grava o vetor de cada mensagem mascarada com o
+`intfloat/multilingual-e5-small` em ONNX int8 (118 MB, MIT, baixado do Hugging Face na primeira
+vez; ~2 ms por mensagem em CPU) numa coluna pgvector com índice HNSW por cosseno. A busca junta os
+80 vizinhos mais próximos do vetor da pergunta com as mensagens que têm as palavras dela; as
+palavras desempatam (+0,15 pela cobertura). Sem o modelo (`RADAR_EMBEDDING_MODEL=off` ou sem
+internet na primeira subida), a busca segue só por palavras. `radar search-index` indexa conversas
+que já existiam. No SQLite (modo leve), o cosseno é calculado em memória.
+**Alternativas:** só busca textual do PostgreSQL (`tsvector`); embeddings por API (custa e manda
+texto para fora); um modelo maior (e5-base, 1,1 GB).
+**Motivo:** "cliente achou caro" precisa achar "tá puxado pra mim", que não tem palavra em comum; o
+e5-small faz isso em português, roda na CPU e cabe no custo zero. O vetor sai do texto já
+mascarado, então o índice não guarda dado pessoal. Limitação medida no navegador e documentada:
+vetor não entende negação ("pagamento só pelo canal oficial" fica perto de "pagamento por fora");
+para achar riscos, o caminho são os alertas.
+
+## D63 — Coach: biblioteca da empresa, playbook e LLM, nessa ordem
+**Decisão:** "como eu responderia isso?" junta as boas respostas que a gestão guardou para aquela
+situação, as `boas_respostas`/`evitar` do playbook e, se a empresa usa LLM, uma resposta pronta
+escrita com esse contexto. Texto colado é mascarado antes de tudo. A biblioteca guarda cópia do
+texto mascarado (sobrevive à retenção da conversa); a análise sugere candidatas (objeções tratadas
+"bem"), mas só a gestão guarda. O feedback da gestão é mascarado ao ser gravado e marcado como lido
+quando o vendedor abre a conversa; o vendedor vê a própria evolução em `/coach/me` sem ganhar a
+visão da equipe.
+**Alternativas:** só o LLM; deixar o vendedor montar a própria biblioteca.
+**Motivo:** a resposta que já funcionou na própria empresa vale mais que a de um modelo genérico, e
+sem LLM o coach continua útil. Curadoria pela gestão evita que uma resposta problemática vire
+exemplo.
+
+## D64 — Insights honestos sem LLM
+**Decisão:** sem LLM, a heurística diz se a objeção teve resposta, não se foi bem respondida. Os
+insights mostram "respondida" (bem + parcial) e só apontam quem se sai melhor numa objeção com 3+
+casos, dois vendedores ou mais e 10 pontos acima da equipe na nota de respostas adequadas ("bem"
+vale 1, "parcial" meio).
+**Motivo:** na primeira versão, com a demonstração sem LLM, a frase dizia "0% bem tratada" e
+indicava uma vendedora como exemplo com 0%: um empate no zero apresentado como destaque.
+
+## D65 — Indicadores agregam colunas, não objetos; carga medida com base que cresce
+**Decisão:** visão geral e insights buscam só as colunas da conversa e os pedaços do JSON da análise
+que usam (`details['objections']`, `['metrics']`, `['requests']`), em vez de carregar a conversa
+com o vendedor e a análise inteira; a busca pega os vizinhos de todos os resultados numa consulta
+e guarda o vetor das últimas 256 perguntas. O teste de carga (`scripts/load_test.py`) tem um modo
+só leitura, para comparar versões na mesma base.
+**Alternativas:** agregar tudo em SQL com `GROUP BY` (mais rápido, mas duplicaria a lógica de
+semanas e fusos que já é testada em Python); cache dos indicadores (fica velho logo depois de uma
+análise); mais processos de API.
+**Motivo:** o primeiro teste, numa base de 45 conversas, parecia bom (68 req/s); com 867 conversas
+a visão geral passou de 1 s na mediana. Com as colunas, 203 ms, e a vazão foi de 39,6 para
+97,9 req/s na mesma base, sem mudar nenhum resultado (os testes de indicadores passaram iguais).
+
+## D66 — Cliente esperando resposta vira alerta e pesa na nota
+**Decisão:** quando a conversa termina com o cliente esperando (a última mensagem dele pede
+resposta e o vendedor não falou mais), a análise mede a espera em minutos úteis até o "agora" e,
+acima do `limite_demora_minutos` do playbook, cria o alerta `cliente_sem_resposta` (atenção,
+oportunidade) na primeira mensagem sem resposta. A espera também entra no critério "tempo de
+resposta" (na mesma escala da mediana) e tira meio ponto de "condução". Agradecimento, despedida,
+"ok", "blz" e emoji solto não pedem resposta; pergunta sempre pede. Se a mesma espera já virou
+"pedido sem resposta", "sinal de compra ignorado" ou "objeção sem resposta", o alerta novo não
+aparece. O texto mostra o tempo de relógio ("há 9 dias") e, entre parênteses, as horas úteis.
+**Alternativas:** usar só "follow-up ausente" (que exige o vendedor ter falado por último);
+deixar para o LLM.
+**Motivo:** a conferência de 2026-11-22 achou o caso mais caro da venda pelo WhatsApp passando em
+branco: cliente perguntou o prazo, disse que comprava três unidades e ficou quatro dias sem
+resposta; a conversa saiu com nota 90, "tempo de resposta 15/15" e nenhum alerta, porque a
+mediana só mede respostas que existem.
+
+## D67 — Conversas ao vivo paradas são reavaliadas
+**Decisão:** o agendador (`conversas_paradas`, a cada 15 min) reavalia conversas do WhatsApp
+conectado, da Cloud API e da API quando passam 2 h, 6 h e 24 h da última mensagem e quando passa o
+prazo de follow-up da empresa, até 8 dias depois. Só a etapa de análise roda; os avisos
+(webhooks, e-mail, Telegram) só saem se a nota mudou ou surgiu alerta novo. Exports não entram: o
+"agora" deles é a hora em que chegaram (D33).
+**Alternativas:** reavaliar tudo de hora em hora; um job por conversa agendado na hora da
+mensagem.
+**Motivo:** a conversa ao vivo era analisada uma vez, na pausa, e não voltava a ser olhada; "cliente
+sem resposta" e "follow-up ausente" nunca apareceriam nela. O prompt do LLM não depende do
+horário, então a reanálise de uma conversa que não mudou vem do cache e não gasta cota.
+
+## D68 — Uma oportunidade perdida por mensagem; sugestão passa pelas regras
+**Decisão:** se a mesma mensagem do cliente for apontada como sinal de compra ignorado, pedido sem
+resposta e objeção sem resposta, fica só a primeira dessa ordem; as outras vão para o rastro
+(`discarded`) e saem da nota. "Oi", "bom dia, tudo bem?" e cumprimentos parecidos não contam como
+resposta; "depois te mando" não conta como entrega (a não ser que o valor já esteja na mensagem).
+A sugestão de próxima mensagem do LLM passa pelas regras de risco do playbook: se ela promete o que
+o playbook proíbe, é descartada. O prompt pede para não inventar preço, prazo ou condição e não
+usar marcadores como "R$ XXX".
+**Motivo:** "quero marcar pra semana que vem" virava dois alertas e descontava a nota duas vezes;
+um vendedor que só disse "oi" três dias depois ganhava 10/10 em condução; o LLM chegou a sugerir
+"garantindo que chegue até sexta" e "o valor é R$XXX,XX".
+
+## D69 — Conversas realistas nos evals, com um grupo que não serve para ajustar
+**Decisão:** os evals ganham dois grupos escritos à mão, com horário de verdade e linguagem de
+WhatsApp (abreviação, gíria, sem acento): `realistas` (16 conversas, usadas para ajustar as regras
+da v1.1) e `realistas-validacao` (8 conversas escritas depois do ajuste, que nunca servem para
+mexer em regra). Os dois entram na suíte `ci`, com duas travas novas: nenhum alerta crítico falso
+na validação e revocação mínima de 30% nela sem LLM.
+**Alternativas:** só ampliar o desafio; usar o split de teste do gerador.
+**Motivo:** os números da 1.0 (100% de precisão e 69–83% de revocação sem LLM) vinham de conversas
+que nascem dos mesmos padrões que as regras procuram. Em conversas escritas de outro jeito, as
+regras da 1.0 acharam 33% dos alertas (18% na validação). Depois do ajuste, a validação foi para
+36%, com precisão de 100%; com o LLM gratuito, 91% de revocação e todos os críticos encontrados.
+O grupo de validação é o número honesto; o de ajuste mostra só que as regras novas funcionam.

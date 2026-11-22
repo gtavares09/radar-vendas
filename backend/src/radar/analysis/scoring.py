@@ -18,13 +18,23 @@ from radar.analysis.models import (
 )
 from radar.playbooks import Playbook
 from radar.taxonomy import RISK_TYPES, label_pt
-from radar.textutil import plural
+from radar.textutil import duration_pt, plural
 
 _HANDLING_VALUE = {"bem": 1.0, "parcial": 0.5, "respondida": 0.75, "mal": 0.0, "sem_resposta": 0.0}
 
 
 def _round(value: float) -> float:
     return round(value, 1)
+
+
+def _speed_factor(minutes: float | None, sla_minutes: int) -> float:
+    if minutes is None or minutes <= sla_minutes:
+        return 1.0
+    if minutes <= 2 * sla_minutes:
+        return 2 / 3
+    if minutes <= 4 * sla_minutes:
+        return 1 / 3
+    return 0.0
 
 
 def score_conversation(
@@ -78,19 +88,19 @@ def score_conversation(
 
     # ---- tempo de resposta
     median = metrics.median_reply_minutes
-    if median is None or median <= sla_minutes:
-        factor = 1.0
-    elif median <= 2 * sla_minutes:
-        factor = 2 / 3
-    elif median <= 4 * sla_minutes:
-        factor = 1 / 3
-    else:
-        factor = 0.0
+    factor = _speed_factor(median, sla_minutes)
     text = (
         "Sem mensagens do cliente esperando resposta."
         if median is None
         else f"Mediana de {median:.0f} min úteis para responder (meta: {sla_minutes} min)."
     )
+    if metrics.pending_index is not None and metrics.pending_minutes > sla_minutes:
+        # Quem nunca respondeu não pode sair com nota cheia só porque não há resposta para medir.
+        factor = min(factor, _speed_factor(metrics.pending_minutes, sla_minutes))
+        waiting = (
+            f"O cliente está esperando resposta há {duration_pt(metrics.pending_wall_minutes)}."
+        )
+        text = waiting if median is None else f"{text} {waiting}"
     criteria.append(
         Criterion(
             "tempo_resposta",
@@ -144,12 +154,21 @@ def score_conversation(
 
     # ---- condução e próximo passo
     ignored = sum(1 for s in signals if not s.handled)
-    value = max(0.0, 1.0 - 0.5 * ignored - (0.5 if metrics.follow_up_missing else 0.0))
+    abandoned = any(f.type == "cliente_sem_resposta" for f in findings)
+    value = max(
+        0.0,
+        1.0
+        - 0.5 * ignored
+        - (0.5 if metrics.follow_up_missing else 0.0)
+        - (0.5 if abandoned else 0.0),
+    )
     notes = []
     if ignored:
         notes.append(
             plural(ignored, "sinal de compra sem resposta", "sinais de compra sem resposta")
         )
+    if abandoned:
+        notes.append("a conversa parou com o cliente esperando resposta")
     if metrics.follow_up_missing:
         notes.append("faltou follow-up com o cliente que sumiu")
     criteria.append(

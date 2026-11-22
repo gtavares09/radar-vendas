@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { AlertReview } from "@/components/alert-review";
+import { CoachNotes, CoachReplyPanel, SaveExampleForm } from "@/components/coach";
 import { MessageBubble } from "@/components/message-bubble";
 import { RemovalRequestBox } from "@/components/removal-request";
 import { ScorePanel } from "@/components/score-panel";
@@ -64,6 +65,9 @@ export function ConversationView() {
   const [clicked, setClicked] = useState<string | null>(null);
   const [reprocessing, setReprocessing] = useState(false);
   const [reprocessError, setReprocessError] = useState<string | null>(null);
+  const [coachIndex, setCoachIndex] = useState<number | null>(null);
+  const [saveIndex, setSaveIndex] = useState<number | null>(null);
+  const [coachNotice, setCoachNotice] = useState("");
   const conversation = useConversation(id, reveal);
   const analysis = useAnalysis(id);
   const users = useAssignees(can(me, "revisar"));
@@ -102,6 +106,39 @@ export function ConversationView() {
     }
     return map;
   }, [alerts, conversation.data]);
+
+  // Índice de cada mensagem na análise (só vendedor e cliente, na mesma ordem da API).
+  const analysisIndex = useMemo(() => {
+    const map = new Map<string, number>();
+    let next = 0;
+    for (const message of conversation.data?.messages ?? []) {
+      if (message.sender_role === "vendedor" || message.sender_role === "cliente") map.set(message.id, next++);
+    }
+    return map;
+  }, [conversation.data]);
+  const canCoach = can(me, "coach");
+  const canCurate = can(me, "revisar");
+
+  function coachActions(message: Schemas["MessageOut"]) {
+    const index = analysisIndex.get(message.id);
+    if (index === undefined || !message.text || reveal) return undefined;
+    const button = "rounded px-1.5 py-0.5 text-[0.72rem] font-semibold text-tinta-suave hover:bg-black/5 hover:text-tinta";
+    if (message.sender_role === "cliente" && canCoach) {
+      return (
+        <button type="button" className={button} onClick={() => { setSaveIndex(null); setCoachIndex(index); }}>
+          Como eu responderia?
+        </button>
+      );
+    }
+    if (message.sender_role === "vendedor" && canCurate) {
+      return (
+        <button type="button" className={button} onClick={() => { setCoachIndex(null); setSaveIndex(index); }}>
+          Guardar como boa resposta
+        </button>
+      );
+    }
+    return undefined;
+  }
 
   async function reprocess() {
     setReprocessing(true);
@@ -231,6 +268,7 @@ export function ConversationView() {
                       message={message}
                       evidence={evidenceByMessage.get(message.id) ?? []}
                       highlighted={selected === message.id}
+                      actions={coachActions(message)}
                     />
                   </li>
                 </Fragment>
@@ -243,6 +281,24 @@ export function ConversationView() {
           aria-label="Análise"
           className="order-first space-y-4 lg:order-none lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pr-1 lg:pb-1 lg:[scrollbar-width:thin]"
         >
+          {coachIndex !== null ? (
+            <CoachReplyPanel conversationId={id} messageIndex={coachIndex} onClose={() => setCoachIndex(null)} />
+          ) : null}
+          {saveIndex !== null ? (
+            <SaveExampleForm
+              conversationId={id}
+              messageIndex={saveIndex}
+              onDone={(text) => {
+                setSaveIndex(null);
+                setCoachNotice(text);
+              }}
+            />
+          ) : null}
+          {coachNotice ? (
+            <p role="status" className="px-1 text-sm text-ok">
+              {coachNotice}
+            </p>
+          ) : null}
           {!result ? (
             <Panel className="p-5 text-sm text-grafite">
               {data.status === "erro" ? "A análise falhou. Tente analisar de novo." : "A análise ainda não terminou."}
@@ -287,6 +343,7 @@ export function ConversationView() {
                 }}
                 onSaved={() => void analysis.mutate()}
               />
+              <CoachNotes conversationId={id} canWrite={canCurate} />
               <p className="px-1 text-xs leading-relaxed text-grafite">
                 Analisada com {result.layers.map((layer) => LAYERS[layer] ?? layer).join(", ")}
                 {result.llm.provider ? ` (${result.llm.provider})` : ""}.

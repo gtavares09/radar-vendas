@@ -40,6 +40,10 @@ def test_respostas_levam_id_de_requisicao_e_cabecalhos_de_seguranca(client: Test
     assert generated.headers["x-content-type-options"] == "nosniff"
     assert generated.headers["x-frame-options"] == "DENY"
     assert generated.headers["cache-control"] == "no-store"
+    assert generated.headers["content-security-policy"].startswith("default-src 'none'")
+    assert "camera=()" in generated.headers["permissions-policy"]
+    # A documentação interativa carrega scripts da CDN: fica sem a CSP restritiva.
+    assert "content-security-policy" not in client.get("/api/docs").headers
 
 
 def test_rota_inexistente_usa_o_formato_padrao_de_erro(client: TestClient):

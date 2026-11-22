@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -147,6 +148,80 @@ def seed_demo_cmd(
 
 
 @app.command()
+def analyze(
+    path: Annotated[
+        Path,
+        typer.Argument(
+            exists=True, dir_okay=False, readable=True, help="Export do WhatsApp (.zip ou .txt)"
+        ),
+    ],
+    playbook: Annotated[str, typer.Option(help="Playbook do setor")] = "generico",
+    seller: Annotated[
+        str | None, typer.Option(help="Nome do vendedor como aparece no export")
+    ] = None,
+    llm: Annotated[
+        str | None, typer.Option(help="cloud | local | off (padrão: RADAR_LLM_MODE)")
+    ] = None,
+    timezone: Annotated[str, typer.Option(help="Fuso dos horários do export")] = (
+        "America/Sao_Paulo"
+    ),
+    as_json: Annotated[bool, typer.Option("--json", help="Saída em JSON")] = False,
+) -> None:
+    """Analisa um export sem gravar nada (mostra só o texto mascarado)."""
+    import json
+
+    from radar.offline import OfflineError, analyze_export, build_classifier, build_llm
+
+    try:
+        result = analyze_export(
+            path,
+            playbook=playbook,
+            seller_hint=seller,
+            llm=build_llm(llm),
+            classifier=build_classifier(),
+            timezone=timezone,
+        )
+    except OfflineError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    data = result.to_dict()
+    if as_json:
+        typer.echo(json.dumps(data, ensure_ascii=False, indent=2))
+        return
+    typer.secho(f"Nota {data['score']}/100 · playbook {data['playbook']}", bold=True)
+    typer.echo(f"Camadas: {', '.join(data['layers'])} · máscara: {', '.join(data['pii_layers'])}")
+    if data["llm_error"]:
+        typer.secho(f"Sem LLM: {data['llm_error']}", fg=typer.colors.YELLOW)
+    if data["role_confidence"] != "alta":
+        typer.secho(
+            f"Identificação do vendedor com confiança {data['role_confidence']}: use --seller.",
+            fg=typer.colors.YELLOW,
+        )
+    for criterion in data["criteria"]:
+        mark = " (estimado)" if criterion["estimated"] else ""
+        typer.echo(
+            f"  {criterion['label']}: {criterion['points']:g}/{criterion['maximum']}{mark}"
+            f" — {criterion['justification']}"
+        )
+    typer.secho(f"\n{plural(len(data['alerts']), 'alerta', 'alertas')}", bold=True)
+    colors = {"critico": typer.colors.RED, "atencao": typer.colors.YELLOW}
+    for alert in data["alerts"]:
+        where = f"#{alert['message_index']}" if alert["message_index"] is not None else "conversa"
+        typer.secho(
+            f"  [{alert['severity']}] {alert['label']} ({where})",
+            fg=colors.get(alert["severity"]),
+        )
+        if alert["evidence"]:
+            typer.echo(f"      “{alert['evidence']}”")
+    if data["summary"]:
+        typer.secho("\nResumo", bold=True)
+        typer.echo(f"  {data['summary']}")
+    if data["suggestion"]:
+        typer.secho("Próxima mensagem sugerida", bold=True)
+        typer.echo(f"  {data['suggestion']}")
+
+
+@app.command()
 def models() -> None:
     """Mostra os modelos próprios em uso (NER e classificador) e de onde vieram."""
     from radar.ml.loader import load_classifier, load_ner
@@ -162,6 +237,34 @@ def models() -> None:
         else:
             typer.echo(f"{label}: {model.name} em {model.bundle.path} [{choice}]")
     typer.echo(f"Pasta de modelos: {settings.models_dir}")
+
+
+@app.command("search-index")
+def search_index() -> None:
+    """Indexa para a busca as mensagens que ainda não têm vetor (ex.: depois de atualizar)."""
+    from radar.db.models import Conversation
+    from radar.services.search import get_embedder, index_conversation
+
+    embedder = get_embedder()
+    if embedder is None:
+        typer.secho(
+            "Modelo de embeddings indisponível (RADAR_EMBEDDING_MODEL): a busca segue por palavras.",
+            fg=typer.colors.YELLOW,
+            err=True,
+        )
+        raise typer.Exit(code=1)
+    total = 0
+    with session_scope() as db:
+        tenants = [(t.id, t.name) for t in db.scalars(select(Tenant))]
+    for tenant_id, name in tenants:
+        count = 0
+        with session_scope(tenant_id) as db:
+            for conversation in db.scalars(select(Conversation)).all():
+                count += index_conversation(db, conversation, embedder)
+                db.commit()
+        total += count
+        typer.echo(f"{name}: {plural(count, 'mensagem indexada', 'mensagens indexadas')}")
+    typer.echo(f"Pronto: {plural(total, 'mensagem', 'mensagens')} no índice da busca.")
 
 
 @app.command()

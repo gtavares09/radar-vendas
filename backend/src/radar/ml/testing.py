@@ -112,3 +112,58 @@ def tiny_classifier_model(folder: Path, **overrides: object) -> Path:
     }  # fmt: skip
     manifest.update(overrides)
     return _bundle(folder, table, manifest, pooled=True)
+
+
+# ---------------------------------------------------------------- embeddings
+#: Palavras agrupadas por assunto: palavras do mesmo assunto apontam para a mesma direção, então
+#: "caro" e "puxado" ficam perto mesmo sem letra em comum (como num modelo de verdade).
+EMBEDDING_TOPICS: dict[str, tuple[str, ...]] = {
+    "preco": ("caro", "preco", "valor", "puxado", "desconto", "parcela", "barato"),
+    "pagamento": ("pix", "pagamento", "transferencia", "conta", "boleto"),
+    "contemplacao": ("contemplado", "contemplacao", "sorteio", "lance", "garantida"),
+    "saudacao": ("oi", "bom", "dia", "tarde", "ola"),
+    "indecisao": ("pensar", "depois", "aviso", "decidir"),
+}
+EMBEDDING_DIM = 384
+
+
+def tiny_embedding_model(folder: Path) -> Path:
+    """Modelo de embeddings minúsculo no formato do ``multilingual-e5-small`` (384 dimensões)."""
+    from tokenizers import Tokenizer, models, normalizers, pre_tokenizers
+
+    words = ["<pad>", "[UNK]"] + [w for topic in EMBEDDING_TOPICS.values() for w in topic]
+    vocab = {word: i for i, word in enumerate(words)}
+    table = np.zeros((len(words), EMBEDDING_DIM), dtype=np.float32)
+    for topic_index, topic in enumerate(EMBEDDING_TOPICS.values()):
+        for word in topic:
+            row = vocab[word]
+            table[row, topic_index] = 1.0
+            table[row, 10 + row] = 0.25  # um pouco de identidade própria
+    folder.mkdir(parents=True, exist_ok=True)
+    tokenizer = Tokenizer(models.WordLevel(vocab, unk_token="[UNK]"))  # noqa: S106 (vocabulário)
+    tokenizer.normalizer = normalizers.Sequence(
+        [normalizers.NFD(), normalizers.StripAccents(), normalizers.Lowercase()]
+    )
+    tokenizer.pre_tokenizer = pre_tokenizers.Whitespace()
+    tokenizer.save(str(folder / "tokenizer.json"))
+
+    import onnx
+    from onnx import TensorProto, helper, numpy_helper
+
+    inputs = [
+        helper.make_tensor_value_info(name, TensorProto.INT64, ["batch", "seq"])
+        for name in ("input_ids", "attention_mask")
+    ]
+    nodes = [helper.make_node("Gather", ["table", "input_ids"], ["last_hidden_state"], axis=0)]
+    output = helper.make_tensor_value_info(
+        "last_hidden_state", TensorProto.FLOAT, ["batch", "seq", EMBEDDING_DIM]
+    )
+    graph = helper.make_graph(
+        nodes, "radar-embeddings-teste", inputs, [output], [numpy_helper.from_array(table, "table")]
+    )
+    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)])
+    model.ir_version = 8
+    onnx.checker.check_model(model)
+    (folder / "onnx").mkdir(exist_ok=True)
+    onnx.save(model, str(folder / "onnx" / "model.onnx"))
+    return folder

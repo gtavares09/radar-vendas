@@ -1,6 +1,6 @@
 [project]
 name = "radar-vendas-workspace"
-version = "0.1.0"
+version = "1.0.0"
 description = "Workspace do Radar de Vendas: supervisor de vendas com IA para equipes que vendem pelo WhatsApp."
 requires-python = ">=3.12,<3.14"
 dependencies = ["radar-vendas", "radar-synthetic", "radar-evals"]
@@ -110,7 +110,7 @@ disallow_untyped_defs = false
 [tool.pytest.ini_options]
 minversion = "8.0"
 addopts = "-ra --strict-markers --import-mode=importlib"
-testpaths = ["backend/tests", "synthetic/tests", "evals/tests", "training/tests"]
+testpaths = ["backend/tests", "synthetic/tests", "evals/tests", "training/tests", "space/tests"]
 markers = [
     "postgres: exige PostgreSQL com pgvector (RADAR_TEST_DATABASE_URL)",
     "slow: testes lentos (modelos reais, áudio)",

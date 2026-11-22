@@ -14,7 +14,7 @@ from radar.api.errors import NotFound
 from radar.api.schemas.conversations import ConversationOut, SellerBrief
 from radar.auth.principal import Permission, Principal
 from radar.db.models import Seller
-from radar.services.insights import overview, seller_performance
+from radar.services.insights import overview, seller_performance, team_insights
 
 router = APIRouter(tags=["visão geral"])
 
@@ -108,3 +108,63 @@ def get_seller_performance(
     data = seller_performance(db, seller)
     data["recent"] = [ConversationOut.model_validate(c) for c in data["recent"]]
     return SellerPerformanceOut.model_validate(data)
+
+
+class ObjectionInsightOut(BaseModel):
+    type: str
+    label: str
+    total: int
+    conversations: int
+    share_of_conversations: int
+    bem_pct: int
+    parcial_pct: int
+    mal_pct: int
+    sem_resposta_pct: int
+    #: Teve resposta (bem ou parcial). Sem LLM, a heurística não chega a dizer "bem".
+    answered_pct: int
+    #: Respostas adequadas: "bem" vale 1 e "parcial" meio.
+    quality_pct: int
+    #: Quem se sai claramente melhor nesta objeção (3+ ocorrências, dois vendedores ou mais e
+    #: pelo menos 10 pontos acima da equipe); ``None`` quando ninguém se destaca.
+    best_seller: str | None
+    best_seller_pct: int | None
+
+
+class AlertTrendOut(BaseModel):
+    type: str
+    label: str
+    current: int
+    previous: int
+    change: int
+
+
+class SellerHabitsOut(BaseModel):
+    seller_id: uuid.UUID
+    name: str
+    median_reply_minutes: float | None
+    requests: int
+    requests_unanswered: int
+
+
+class TeamInsightsOut(BaseModel):
+    period_days: int
+    reference_date: date
+    conversations: int
+    previous_conversations: int
+    objections: list[ObjectionInsightOut]
+    alerts: list[AlertTrendOut]
+    sellers: list[SellerHabitsOut]
+    team_median_reply_minutes: float | None
+    #: Frases prontas para a reunião da equipe.
+    highlights: list[str]
+
+
+@router.get("/insights/team", response_model=TeamInsightsOut, summary="Insights da equipe")
+def get_team_insights(
+    db: DbDep,
+    principal: AnalystDep,
+    days: Annotated[int, Query(ge=7, le=365, description="Tamanho do período, em dias")] = 30,
+) -> TeamInsightsOut:
+    """Objeções que mais aparecem e quem as trata melhor, alertas que subiram em relação ao
+    período anterior, tempo de resposta e pedidos esquecidos por vendedor."""
+    return TeamInsightsOut.model_validate(team_insights(db, days=days))
