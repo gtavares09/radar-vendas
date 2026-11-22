@@ -247,3 +247,92 @@ def test_playbook_invalido_explica_o_erro(content: str, message: str):
     with pytest.raises(PlaybookError) as caught:
         parse_playbook(content)
     assert message.lower() in str(caught.value).lower()
+
+
+# ---------------------------------------------------------------- sinais de resultado da venda
+_OUTCOME_CASES = [
+    (C, "Pronto, paguei! Segue o comprovante", "ganha"),
+    (C, "Já fiz o pix", "ganha"),
+    (C, "Já assinei o contrato", "ganha"),
+    (V, "Pagamento confirmado, obrigada!", "ganha"),
+    (V, "Parabéns pela decisão! Já deixo tudo encaminhado", "ganha"),
+    (V, "Compra confirmada, o pedido sai amanhã", "ganha"),
+    (C, "Desisti, vou deixar pra outra hora", "perdida"),
+    (C, "Não tenho mais interesse, obrigado", "perdida"),
+    (C, "Infelizmente não vai dar", "perdida"),
+    (C, "Fechei com outra empresa, obrigado", "perdida"),
+    (C, "Assinei com outra corretora", "perdida"),
+    (C, "Mudei de planos, não vou fazer agora", "perdida"),
+    # Parecem resultado, mas não são.
+    (C, "Fiz o pix agora, confere aí?", "ganha"),
+    (V, "Pix feito?", None),
+    (C, "Meu pedido foi confirmado?", None),
+    (C, "Já paguei outro consórcio antes e me arrependi", None),
+    (V, "Assim que o pagamento for confirmado te aviso", None),
+    (C, "Não desisti não, só preciso de mais uns dias", None),
+    (C, "Ainda não vai dar pra eu ir hoje, amanhã passo aí", None),
+    (C, "Se ficar caro eu vou desistir", None),
+    (C, "Não quero mais esperar, me responde por favor", None),
+    (C, "Ainda não assinei", None),
+    (C, "Quero fechar", None),
+    (C, "Fechado, vamos fazer", None),
+    (V, "Te mandei o contrato, depois da assinatura sai o boleto oficial", None),
+    # Cliente dizendo que pagou é do cliente; o vendedor dizer "desisti" não é desistência dele.
+    (V, "Desisti de te ligar, te mando por aqui", None),
+]
+
+
+@pytest.mark.parametrize(("sender", "text", "expected"), _OUTCOME_CASES)
+def test_sinais_de_resultado_da_venda(sender: SenderRole, text: str, expected: str | None):
+    engine = RuleEngine(load_playbook("consorcio"))
+    hits = engine.outcome_signals([(sender, text)])
+    assert (hits[-1].result if hits else None) == expected
+    if hits:
+        assert hits[-1].evidence.lower() in text.lower()
+
+
+def test_sinais_de_resultado_do_setor_e_desativar_herdado():
+    clinic = RuleEngine(load_playbook("clinica"))
+    assert clinic.outcome_signals([(V, "Sua avaliação está agendada para quinta às 10h")])
+    assert not clinic.outcome_signals([(V, "Quer que eu deixe a avaliação agendada?")])
+    playbook = parse_playbook(
+        "id: loja\nnome: Loja\nherda: generico\ndesativar: [parabens-pela-decisao]\n"
+        "sinais_resultado:\n  - {id: retirou, resultado: ganha, descricao: Retirou, "
+        "termos: ['retirei o produto']}\n"
+    )
+    ids = {s.id for s in playbook.sinais_resultado}
+    assert "retirou" in ids
+    assert "parabens-pela-decisao" not in ids
+    assert "pagamento-feito" in ids
+    engine = RuleEngine(playbook)
+    assert engine.outcome_signals([(C, "Retirei o produto hoje")])[0].result == "ganha"
+    assert engine.outcome_signals([(V, "Parabéns pela decisão!")]) == []
+
+
+def test_o_ultimo_sinal_da_conversa_vale():
+    engine = RuleEngine(load_playbook("generico"))
+    hits = engine.outcome_signals(
+        [(C, "Já fiz o pix"), (V, "Recebi o pix, obrigada"), (C, "Desisti, quero cancelar")]
+    )
+    assert [h.result for h in hits] == ["ganha", "ganha", "perdida"]
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        (
+            "id: x\nnome: X\nsinais_resultado:\n  - {id: a, resultado: talvez, descricao: d, termos: [x]}",
+            "resultado",
+        ),
+        ("id: x\nnome: X\nsinais_resultado:\n  - {id: a, resultado: ganha, descricao: d}", "padr"),
+        (
+            "id: x\nnome: X\nsinais_resultado:\n  - {id: a, resultado: ganha, descricao: d, termos: [x]}"
+            "\n  - {id: a, resultado: perdida, descricao: e, termos: [y]}",
+            "repetidos",
+        ),
+    ],
+)
+def test_sinal_de_resultado_invalido_explica_o_erro(content: str, message: str):
+    with pytest.raises(PlaybookError) as caught:
+        parse_playbook(content)
+    assert message.lower() in str(caught.value).lower()

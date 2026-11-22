@@ -63,6 +63,29 @@ class CriterionOut(BaseModel):
     estimated: bool
 
 
+class OutcomeSuggestionOut(BaseModel):
+    result: str
+    message_id: uuid.UUID | None
+    message_index: int | None
+    evidence: str
+    #: ``regra`` (playbook) ou ``llm``.
+    source: str
+
+
+class ChanceReasonOut(BaseModel):
+    text: str
+    #: Pontos que o motivo soma (positivo) ou tira (negativo) da chance.
+    effect: int
+
+
+class ChanceOut(BaseModel):
+    #: ``alta`` | ``media`` | ``baixa``.
+    level: str
+    #: De 0 a 100. É uma estimativa explicada, não uma probabilidade calibrada.
+    points: int
+    reasons: list[ChanceReasonOut]
+
+
 class AnalysisOut(BaseModel):
     id: uuid.UUID
     conversation_id: uuid.UUID
@@ -85,6 +108,11 @@ class AnalysisOut(BaseModel):
     improvements: list[str]
     llm: dict[str, Any]
     duration_ms: int
+    #: Resultado que a conversa indica, esperando confirmação (``None`` se não há indício ou se
+    #: alguém já decidiu).
+    outcome_suggestion: OutcomeSuggestionOut | None = None
+    #: Chance de fechar, com os motivos (só para venda em aberto).
+    chance: ChanceOut | None = None
 
 
 class PlaybookSummary(BaseModel):
@@ -127,6 +155,17 @@ class RuleHitOut(BaseModel):
     explanation: str
 
 
+class OutcomeHitOut(BaseModel):
+    message_index: int
+    signal_id: str
+    #: ``ganha`` ou ``perdida``.
+    result: str
+    evidence: str
+    description: str
+
+
 class PlaybookTestOut(BaseModel):
     hits: list[RuleHitOut]
     disclosures: dict[str, int | None]
+    #: Frases de venda fechada ou perdida (``sinais_resultado``) encontradas nas mensagens.
+    outcome_hits: list[OutcomeHitOut] = []

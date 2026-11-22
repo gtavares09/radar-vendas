@@ -36,9 +36,54 @@ def _result(**overrides: Any) -> CaseResult:
 
 def test_suite_ci_tem_desafio_amostras_e_realistas(ci_cases):  # type: ignore[no-untyped-def]
     groups = {case.group for case in ci_cases}
-    assert groups == {"desafio", "amostras", "realistas", "realistas-validacao"}
+    assert groups == {
+        "desafio",
+        "amostras",
+        "realistas",
+        "realistas-validacao",
+        "resultados",
+        "resultados-validacao",
+    }
     assert sum(1 for c in ci_cases if c.group in ("desafio", "amostras")) == 30
     assert sum(1 for c in ci_cases if c.group == "realistas-validacao") >= 8
+    results = [c for c in ci_cases if c.group.startswith("resultados")]
+    assert {c.conversation.outcome for c in results} == {"ganha", "perdida", "em_andamento"}
+
+
+def test_sugestao_de_resultado_entra_no_resumo():  # type: ignore[no-untyped-def]
+    from radar_evals.metrics import outcome_metrics
+    from radar_evals.runner import CaseResult
+
+    def case(expected: str | None, predicted: str | None, group: str = "resultados") -> CaseResult:
+        return CaseResult(
+            case_id=f"{expected}-{predicted}",
+            group=group,
+            sector="generico",
+            seller_profile="bom",
+            platform="android",
+            language="pt",
+            expected=[],
+            expected_outcome=expected,
+            predicted_outcome=predicted,
+        )
+
+    block = outcome_metrics(
+        [case("ganha", "ganha"), case("perdida", None), case(None, "perdida"), case(None, None)]
+    )
+    assert (block["tp"], block["fp"], block["fn"]) == (1, 1, 1)
+    assert block["sugestoes"] == 2
+    assert block["com_resultado"] == 2
+    assert block["por_resultado"]["perdida"] == {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precisao": 0.0,
+        "revocacao": 0.0,
+        "f1": 0.0,
+    }
+    assert block["sugestoes_erradas"] == [
+        {"caso": "None-perdida", "grupo": "resultados", "sugerido": "perdida", "esperado": None}
+    ]
 
 
 def test_conversas_realistas_tem_horario_real_e_resposta_valida():

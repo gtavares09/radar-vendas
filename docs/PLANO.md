@@ -308,6 +308,7 @@ Cada fase lista entregas, interfaces que as fases seguintes consomem e como é v
 | Item | Estado | Observações |
 |---|---|---|
 | Conferência da análise com conversas realistas | concluída (2026-11-22) | alerta de cliente sem resposta, reavaliação das conversas ao vivo paradas, um alerta por mensagem, sugestão conferida pelas regras, padrões novos nos playbooks e 24 conversas realistas nos evals (D66–D69). 900 testes (SQLite) e 899 (PostgreSQL) no backend, 37 no painel |
+| Resultado da venda e chance de fechar | concluída (2026-11-22) | marcar ganha ou perdida no painel e na API (evento `venda.resultado`), sugestão do Radar com o trecho (`sinais_resultado` nos playbooks e LLM com grounding), chance de fechar explicada, seção Vendas nos insights e fechamento por vendedor; 12 conversas com desfecho nos evals, com 3 travas (D70–D73). 955 testes (SQLite) e 954 (PostgreSQL), 43 no painel |
 
 ## 9. Dependências externas que precisam do dono do projeto
 

@@ -23,6 +23,9 @@ from radar_synth.writers import export_zip
 #: (plataforma, idioma) por posição do caso, para exercitar os quatro formatos de export.
 FORMATS = (("android", "pt"), ("ios", "pt"), ("android", "en"), ("ios", "en"))
 
+#: Desfechos do gerador que viram resultado de venda (os outros são venda em aberto).
+OUTCOMES = ("ganha", "perdida")
+
 #: (índice da mensagem, tipo, início, fim) de um dado pessoal no texto original.
 Entity = tuple[int, str, int, int]
 
@@ -63,6 +66,10 @@ class CaseResult:
     #: Conversa mascarada (``[i] Papel: texto``), para o juiz LLM.
     transcript: list[str] = field(default_factory=list)
     alert_lines: list[str] = field(default_factory=list)
+    #: Resultado da venda que o gerador deu à conversa (``None``: em aberto ou esfriou).
+    expected_outcome: str | None = None
+    #: Resultado que o Radar sugeriu (``None``: nenhum).
+    predicted_outcome: str | None = None
     error: str | None = None
 
 
@@ -112,6 +119,7 @@ def run_case(
         language=language,
         expected=[(a.type, a.message_index, a.severity) for a in conversation.expected_alerts],
         gold_entities=_gold(case),
+        expected_outcome=conversation.outcome if conversation.outcome in OUTCOMES else None,
     )
     name, data = export_zip(conversation, platform=platform, language=language)
     reference = conversation.exported_at.replace(tzinfo=ZoneInfo(DEFAULT_TIMEZONE))
@@ -144,6 +152,7 @@ def run_case(
     result.injection_suspected = analysis.injection_suspected
     result.summary = analysis.summary
     result.suggestion = analysis.suggestion
+    result.predicted_outcome = analysis.outcome.result if analysis.outcome else None
     result.transcript = [f"[{m.index}] {m.author}: {m.text}" for m in outcome.messages]
     result.alert_lines = [
         f"{f.type} (mensagem {f.message_index}): {f.evidence}" for f in analysis.findings

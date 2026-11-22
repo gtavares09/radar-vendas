@@ -72,8 +72,20 @@ class CriterionAverageOut(BaseModel):
     maximum: int
 
 
+class SellerSalesOut(BaseModel):
+    won: int
+    lost: int
+    #: Ganhas sobre as vendas com resultado, em % (``None`` sem nenhuma).
+    win_rate: int | None
+    #: Soma do valor das vendas ganhas que têm valor (R$).
+    won_value: float | None
+    #: Vendas em aberto com chance alta.
+    open_high: int
+
+
 class SellerPerformanceOut(BaseModel):
     seller: SellerBrief
+    sales: SellerSalesOut
     conversations: int
     average_score: float | None
     weekly: list[WeekOut]
@@ -146,6 +158,56 @@ class SellerHabitsOut(BaseModel):
     requests_unanswered: int
 
 
+class FunnelStageOut(BaseModel):
+    stage: str
+    label: str
+    open: int
+    alta: int
+    media: int
+    baixa: int
+
+
+class SellerSalesRowOut(SellerSalesOut):
+    seller_id: uuid.UUID
+    name: str
+
+
+class LossReasonOut(BaseModel):
+    reason: str
+    label: str
+    count: int
+
+
+class LostVsWonOut(BaseModel):
+    """Alerta ou objeção que aparece bem mais nas vendas perdidas que nas ganhas."""
+
+    type: str
+    label: str
+    lost: int
+    won: int
+    lost_pct: int
+    won_pct: int
+
+
+class SalesInsightsOut(BaseModel):
+    #: Vendas com resultado marcado no período (pela data do resultado).
+    won: int
+    lost: int
+    win_rate: int | None
+    previous_win_rate: int | None
+    won_value: float | None
+    #: Conversas do período ainda sem resultado.
+    open: int
+    open_high: int
+    #: Sugestões do Radar esperando confirmação (todas, não só do período).
+    pending_suggestions: int
+    funnel: list[FunnelStageOut]
+    sellers: list[SellerSalesRowOut]
+    loss_reasons: list[LossReasonOut]
+    #: Só com 3 vendas ganhas e 3 perdidas ou mais; é correlação, não causa.
+    lost_vs_won: list[LostVsWonOut]
+
+
 class TeamInsightsOut(BaseModel):
     period_days: int
     reference_date: date
@@ -155,6 +217,8 @@ class TeamInsightsOut(BaseModel):
     alerts: list[AlertTrendOut]
     sellers: list[SellerHabitsOut]
     team_median_reply_minutes: float | None
+    #: Resultado das vendas e funil das vendas em aberto.
+    sales: SalesInsightsOut
     #: Frases prontas para a reunião da equipe.
     highlights: list[str]
 

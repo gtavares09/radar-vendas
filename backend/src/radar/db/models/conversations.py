@@ -28,6 +28,7 @@ from radar.taxonomy import (
     ImportSource,
     ImportStatus,
     MessageKind,
+    SaleResult,
     SenderRole,
     TranscriptionStatus,
 )
@@ -90,6 +91,28 @@ class Conversation(IdMixin, TimestampMixin, TenantScoped, Base):
     open_alerts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     analyzed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
 
+    #: Resultado da venda: ``ganha`` | ``perdida``; ``None`` é venda em aberto. Só gente da
+    #: empresa (painel) ou um sistema (API) grava; o Radar apenas sugere.
+    outcome: Mapped[SaleResult | None] = mapped_column(StrEnumType(SaleResult), nullable=True)
+    #: Quando a venda fechou ou foi perdida.
+    outcome_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    #: Valor da venda em centavos (opcional).
+    outcome_value_cents: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    outcome_reason: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    outcome_note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    outcome_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    #: Quem marcou (nome do usuário ou do token), guardado na hora para não juntar tabelas.
+    outcome_by_label: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    outcome_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    #: Resultado que a análise mais recente acha que aconteceu, esperando confirmação.
+    outcome_suggestion: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    #: Sugestão que alguém disse que está errada (resultado + mensagem): não volta a aparecer.
+    outcome_dismissed: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    #: Chance de fechar da análise mais recente (``alta`` | ``media`` | ``baixa``).
+    chance: Mapped[str | None] = mapped_column(String(10), nullable=True)
+
     seller: Mapped[Seller | None] = relationship(lazy="joined")
     messages: Mapped[list[Message]] = relationship(
         back_populates="conversation",
@@ -98,6 +121,12 @@ class Conversation(IdMixin, TimestampMixin, TenantScoped, Base):
         order_by="(Message.sent_at, Message.position)",
         lazy="select",
     )
+
+    @property
+    def outcome_value(self) -> float | None:
+        """Valor da venda em reais."""
+        cents = self.outcome_value_cents
+        return round(cents / 100, 2) if cents is not None else None
 
 
 class Message(IdMixin, TenantScoped, Base):

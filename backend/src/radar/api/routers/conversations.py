@@ -4,18 +4,24 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import ColumnElement, select
 
 from radar.api.deps import DbDep, SettingsDep, request_meta, require
-from radar.api.errors import BadRequest, Forbidden, NotFound
+from radar.api.errors import BadRequest, Conflict, Forbidden, NotFound
 from radar.api.paging import paginate
 from radar.api.routers.alerts import alert_out
 from radar.api.routers.removals import removal_views
-from radar.api.schemas.analysis import AnalysisOut, CriterionOut
+from radar.api.schemas.analysis import (
+    AnalysisOut,
+    ChanceOut,
+    ChanceReasonOut,
+    CriterionOut,
+    OutcomeSuggestionOut,
+)
 from radar.api.schemas.common import Message as MessageResponse
 from radar.api.schemas.common import Page, Pagination, pagination
 from radar.api.schemas.conversations import (
@@ -24,9 +30,10 @@ from radar.api.schemas.conversations import (
     ConversationIngested,
     ConversationOut,
     ConversationUpdate,
+    OutcomeIn,
 )
 from radar.auth.principal import Permission, Principal
-from radar.db.models import Alert, Conversation, Message, Seller, Tenant
+from radar.db.models import Alert, Conversation, Message, Seller, Tenant, User
 from radar.ingest import ParticipantInfo
 from radar.services.analysis import current_analysis
 from radar.services.audit import AuditAction, record_audit
@@ -45,8 +52,24 @@ from radar.services.ingestion import (
     tenant_timezone,
     to_utc,
 )
+from radar.services.outcomes import (
+    OutcomeError,
+    clear_outcome,
+    dismiss_suggestion,
+    evidence_message,
+    publish_outcome,
+    set_outcome,
+    suggestion_key,
+)
 from radar.services.removals import close_pending_on_delete, pending_for
-from radar.taxonomy import ConversationStatus, ImportSource, MessageKind, SenderRole
+from radar.taxonomy import (
+    ChanceLevel,
+    ConversationStatus,
+    ImportSource,
+    MessageKind,
+    OutcomeSource,
+    SenderRole,
+)
 from radar.worker.jobs import enqueue_conversation
 
 router = APIRouter(prefix="/conversations", tags=["conversas"])
@@ -73,6 +96,14 @@ def _tenant(db: DbDep, principal: Principal) -> Tenant:
     if tenant is None:
         raise NotFound("Empresa não encontrada.")
     return tenant
+
+
+def _who(db: DbDep, principal: Principal) -> str:
+    """Nome de quem fez a ação, para mostrar no painel (o e-mail fica só na auditoria)."""
+    user = db.get(User, principal.user_id) if principal.user_id else None
+    if user is not None:
+        return user.name
+    return f"{principal.label.removeprefix('token:')} (API)"
 
 
 def _load(db: DbDep, principal: Principal, conversation_id: uuid.UUID) -> Conversation:
@@ -190,6 +221,20 @@ def list_conversations(
         bool | None,
         Query(description="Só conversas em que a identificação do vendedor não é certa"),
     ] = None,
+    outcome: Annotated[
+        Literal["ganha", "perdida", "aberta"] | None,
+        Query(description="Resultado da venda (`aberta`: ainda sem resultado)"),
+    ] = None,
+    chance: Annotated[
+        ChanceLevel | None, Query(description="Chance de fechar (só vendas em aberto)")
+    ] = None,
+    suggested: Annotated[
+        bool | None,
+        Query(description="Só conversas com resultado sugerido pelo Radar esperando confirmação"),
+    ] = None,
+    external_id: Annotated[
+        str | None, Query(max_length=200, description="Id da conversa no seu sistema")
+    ] = None,
 ) -> Page[ConversationOut]:
     filters: list[ColumnElement[bool]] = []
     if principal.is_seller_restricted:
@@ -211,6 +256,17 @@ def list_conversations(
         filters.append(Conversation.role_confidence != "alta")
     elif needs_review is False:
         filters.append(Conversation.role_confidence == "alta")
+    if outcome == "aberta":
+        filters.append(Conversation.outcome.is_(None))
+    elif outcome is not None:
+        filters.append(Conversation.outcome == outcome)
+    if chance is not None:
+        filters.append(Conversation.outcome.is_(None))
+        filters.append(Conversation.chance == chance.value)
+    if suggested is True:
+        filters.append(Conversation.outcome_suggestion.is_not(None))
+    if external_id:
+        filters.append(Conversation.external_id == external_id.strip())
 
     rows, total = paginate(
         db,
@@ -291,6 +347,8 @@ def get_analysis(conversation_id: uuid.UUID, db: DbDep, principal: ReaderDep) ->
         .order_by(Alert.message_index.is_(None), Alert.message_index, Alert.type)
     ).all()
     details = analysis.details or {}
+    suggestion = details.get("outcome") or {}
+    chance = details.get("chance") or {}
     return AnalysisOut(
         id=analysis.id,
         conversation_id=conversation.id,
@@ -318,7 +376,148 @@ def get_analysis(conversation_id: uuid.UUID, db: DbDep, principal: ReaderDep) ->
             "error": analysis.llm_error,
         },
         duration_ms=analysis.duration_ms,
+        outcome_suggestion=OutcomeSuggestionOut(
+            result=suggestion["result"],
+            message_id=suggestion.get("message_id"),
+            message_index=suggestion.get("message_index"),
+            evidence=suggestion.get("evidence", ""),
+            source=suggestion.get("source", "regra"),
+        )
+        if conversation.outcome_suggestion and suggestion.get("result")
+        else None,
+        chance=ChanceOut(
+            level=chance["level"],
+            points=int(chance.get("points", 0)),
+            reasons=[ChanceReasonOut(**reason) for reason in chance.get("reasons", [])],
+        )
+        if conversation.outcome is None and chance.get("level")
+        else None,
     )
+
+
+@router.put(
+    "/{conversation_id}/outcome", response_model=ConversationOut, summary="Marcar o resultado"
+)
+def put_outcome(
+    conversation_id: uuid.UUID,
+    body: OutcomeIn,
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
+    principal: WriterDep,
+) -> ConversationOut:
+    """Marca a venda como ganha ou perdida (também para confirmar a sugestão do Radar).
+
+    Vale para o painel e para CRMs: quem marca fica registrado na auditoria e os webhooks que
+    assinam `venda.resultado` recebem o aviso. Marcar de novo substitui o resultado anterior.
+    """
+    conversation = _load(db, principal, conversation_id)
+    closed_at = (
+        to_utc(body.closed_at, tenant_timezone(_tenant(db, principal)))
+        if (body.closed_at)
+        else None
+    )
+    if body.from_suggestion:
+        analysis = current_analysis(db, conversation.id)
+        suggested = ((analysis.details if analysis else None) or {}).get("outcome") or {}
+        if suggested.get("result") != body.result.value or not conversation.outcome_suggestion:
+            raise Conflict("A sugestão do Radar mudou; confira a conversa de novo.")
+        message = evidence_message(db, analysis.details if analysis else None)
+        if closed_at is None and message is not None:
+            closed_at = message.sent_at
+        source = OutcomeSource.SUGESTAO
+    else:
+        source = OutcomeSource.API if principal.token_id else OutcomeSource.PAINEL
+    try:
+        changes = set_outcome(
+            conversation,
+            principal,
+            result=body.result,
+            closed_at=closed_at,
+            value=body.value,
+            reason=body.reason,
+            note=body.note,
+            source=source,
+            by_label=_who(db, principal),
+        )
+    except OutcomeError as exc:
+        raise BadRequest(str(exc)) from None
+    record_audit(
+        db,
+        tenant_id=principal.tenant_id,
+        action=AuditAction.OUTCOME_SET,
+        principal=principal,
+        resource_type="conversation",
+        resource_id=conversation.id,
+        details=changes,
+        **request_meta(request),
+    )
+    db.commit()
+    db.refresh(conversation)
+    publish_outcome(db, conversation, settings)
+    return ConversationOut.model_validate(conversation)
+
+
+@router.delete(
+    "/{conversation_id}/outcome", response_model=ConversationOut, summary="Reabrir a venda"
+)
+def delete_outcome(
+    conversation_id: uuid.UUID,
+    request: Request,
+    db: DbDep,
+    settings: SettingsDep,
+    principal: WriterDep,
+) -> ConversationOut:
+    """Tira o resultado: a venda volta a ficar em aberto."""
+    conversation = _load(db, principal, conversation_id)
+    if conversation.outcome is None:
+        return ConversationOut.model_validate(conversation)
+    changes = clear_outcome(conversation)
+    record_audit(
+        db,
+        tenant_id=principal.tenant_id,
+        action=AuditAction.OUTCOME_CLEARED,
+        principal=principal,
+        resource_type="conversation",
+        resource_id=conversation.id,
+        details=changes,
+        **request_meta(request),
+    )
+    db.commit()
+    db.refresh(conversation)
+    publish_outcome(db, conversation, settings)
+    return ConversationOut.model_validate(conversation)
+
+
+@router.delete(
+    "/{conversation_id}/outcome-suggestion",
+    response_model=ConversationOut,
+    summary="Recusar a sugestão de resultado",
+)
+def reject_suggestion(
+    conversation_id: uuid.UUID, request: Request, db: DbDep, principal: WriterDep
+) -> ConversationOut:
+    """A sugestão do Radar está errada: ela não volta para a mesma mensagem."""
+    conversation = _load(db, principal, conversation_id)
+    analysis = current_analysis(db, conversation.id)
+    suggested = ((analysis.details if analysis else None) or {}).get("outcome") or {}
+    if not conversation.outcome_suggestion or not suggested.get("result"):
+        return ConversationOut.model_validate(conversation)
+    message = evidence_message(db, analysis.details if analysis else None)
+    dismiss_suggestion(conversation, suggestion_key(suggested["result"], message))
+    record_audit(
+        db,
+        tenant_id=principal.tenant_id,
+        action=AuditAction.OUTCOME_SUGGESTION_DISMISSED,
+        principal=principal,
+        resource_type="conversation",
+        resource_id=conversation.id,
+        details={"sugestao": suggested["result"]},
+        **request_meta(request),
+    )
+    db.commit()
+    db.refresh(conversation)
+    return ConversationOut.model_validate(conversation)
 
 
 @router.patch("/{conversation_id}", response_model=ConversationOut, summary="Corrigir uma conversa")

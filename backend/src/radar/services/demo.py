@@ -18,7 +18,7 @@ import secrets
 import uuid
 import zipfile
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -107,8 +107,16 @@ def seed_demo(
     playbook = str(manifest.get("playbook") or "consorcio")
     team = [str(name) for name in manifest.get("equipe") or []]
     anchor_text = str(manifest.get("ancora") or "")
+    outcomes = {str(k): str(v) for k, v in (manifest.get("desfechos") or {}).items()}
     today = today or datetime.now().date()
     days = shift_days(date.fromisoformat(anchor_text), today) if anchor_text else 0
+    # A última semana da demonstração (já deslocada para perto de hoje) fica sem resultado.
+    cutoff = (
+        datetime.combine(date.fromisoformat(anchor_text), time(), tzinfo=UTC)
+        + timedelta(days=days - 7)
+        if anchor_text
+        else None
+    )
 
     with session_scope() as db:
         existing = db.scalar(select(Tenant).where(Tenant.slug == DEMO_SLUG))
@@ -155,7 +163,12 @@ def seed_demo(
                 size_bytes=stored.size,
                 stored_path=relative_to_data(stored.path, settings),
                 created_by_label="demonstração",
-                options={"playbook": playbook},
+                options={"playbook": playbook}
+                | (
+                    {"desfecho_demo": outcomes[path.stem], "corte_demo": cutoff.isoformat()}
+                    if path.stem in outcomes and cutoff is not None
+                    else {}
+                ),
             )
             db.add(record)
             db.flush()

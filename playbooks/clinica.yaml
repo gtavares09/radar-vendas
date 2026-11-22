@@ -3,7 +3,7 @@
 
 id: clinica
 nome: Clínica (estética e odontologia)
-versao: 2
+versao: 3
 herda: generico
 # Fidelidade, troca e frete são do varejo: não valem para este setor.
 desativar: [condicoes-de-compra]
@@ -47,6 +47,14 @@ divulgacoes_obrigatorias:
   - id: riscos
     descricao: Informar riscos e contraindicações
     padroes: ["risco", "contraindica", "consentimento"]
+
+sinais_resultado:
+  - id: agendamento-confirmado
+    resultado: ganha
+    descricao: Consulta, avaliação ou procedimento agendado
+    padroes:
+      - "(consulta|avaliacao|procedimento|sessao|horario) (esta |ta |fica |foi )?(marcad|agendad|confirmad|reservad)\\w*"
+    excecoes: ["\\?", "quer que", "posso deixar", "se (quiser|preferir)", "\\bse\\b"]
 
 boas_praticas:
   - Agendar avaliação antes de qualquer orçamento fechado.

@@ -72,6 +72,31 @@ sem resposta** (a conversa terminou com o cliente esperando mais que `limite_dem
 horário comercial), **follow-up ausente** e **lead esfriando**. A sugestão de próxima mensagem do
 LLM passa pelas regras de risco do playbook: se prometer o que ele proíbe, é descartada.
 
+## Sinais de resultado da venda
+
+`sinais_resultado` lista as frases que mostram que a venda **fechou** ou foi **perdida**. Elas não
+viram alerta nem mexem na nota: viram uma sugestão na conversa ("a conversa indica que a venda
+fechou: *paguei, segue o comprovante*"), que alguém da empresa confirma ou recusa. Só o resultado
+confirmado entra na taxa de fechamento dos insights.
+
+```yaml
+sinais_resultado:
+  - id: retirou-na-loja
+    resultado: ganha            # ganha | perdida
+    quem: cliente               # cliente | vendedor | qualquer (padrão)
+    descricao: O cliente retirou o produto
+    padroes: ["retirei (o|a) (produto|pedido|moveis?)"]
+    excecoes: ["\\?", "\\bse\\b"]   # pergunta e condição não contam
+```
+
+O genérico já traz pagamento feito ou confirmado, contrato assinado, compra ou pedido confirmado,
+"parabéns pela decisão", desistência e "fechei com outra empresa"; os setores somam os seus
+(adesão confirmada no consórcio, apólice emitida em seguros, proposta aceita e escritura na
+imobiliária, avaliação agendada na clínica). `desativar` também vale para sinais herdados. Vale o
+sinal mais recente da conversa, e uma desistência é ignorada se o cliente volta a querer comprar
+depois. Com LLM, ele também aponta o resultado, sempre com o trecho, que precisa existir na
+conversa. O teste do playbook (abaixo) mostra os sinais encontrados.
+
 ## Como as regras evitam falso alarme
 
 O texto analisado já vem **mascarado** (`[CPF]`, `[TELEFONE]`, `[PIX]`…) e sem acentos e
@@ -103,8 +128,8 @@ curl -X POST http://localhost:3000/api/v1/playbooks/minha-loja/test \
   -d '{"yaml": "<o rascunho>", "messages": [{"sender": "vendedor", "text": "Montagem garantida em 2 dias!"}]}'
 ```
 
-A resposta lista cada regra que disparou, com o trecho, e quais informações obrigatórias
-apareceram. Salve com `PUT /api/v1/playbooks/minha-loja` (`{"yaml": "..."}`): o YAML é validado
+A resposta lista cada regra que disparou, com o trecho, quais informações obrigatórias
+apareceram e os sinais de resultado da venda encontrados (`outcome_hits`). Salve com `PUT /api/v1/playbooks/minha-loja` (`{"yaml": "..."}`): o YAML é validado
 (regex, tipos, pesos, herança) e erros voltam explicados. Um playbook da empresa com o nome de um
 padrão (por exemplo `consorcio`) passa a valer no lugar dele só para aquela empresa.
 

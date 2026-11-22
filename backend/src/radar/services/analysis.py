@@ -34,6 +34,7 @@ from radar.llm import LLMRouter, build_router
 from radar.logs import get_logger
 from radar.playbooks import Playbook, PlaybookError, parse_playbook, read_builtin
 from radar.services.ingestion import tenant_timezone
+from radar.services.outcomes import suggestion_key, suggestion_visible
 from radar.taxonomy import AlertStatus, ConversationStatus, ImportSource, SenderRole, Severity
 
 log = get_logger(__name__)
@@ -235,6 +236,18 @@ def save_analysis(
             "strengths": result.strengths,
             "improvements": result.improvements,
             "injection_suspected": result.injection_suspected,
+            "outcome": _outcome_details(result, rows),
+            "chance": (
+                {
+                    "level": result.chance.level,
+                    "points": result.chance.points,
+                    "reasons": [
+                        {"text": r.text, "effect": r.effect} for r in result.chance.reasons
+                    ],
+                }
+                if result.chance
+                else None
+            ),
         },
         llm_provider=str(result.llm.get("provider", ""))[:40],
         llm_model=str(result.llm.get("model", ""))[:120],
@@ -286,8 +299,43 @@ def save_analysis(
 
     conversation.score = result.score
     conversation.analyzed_at = datetime.now(UTC)
+    _update_outcome(conversation, result, rows)
     refresh_alert_summary(db, conversation)
     return analysis, created
+
+
+def _outcome_details(
+    result: ConversationAnalysis, rows: Sequence[Message]
+) -> dict[str, Any] | None:
+    suggestion = result.outcome
+    if suggestion is None or not 0 <= suggestion.message_index < len(rows):
+        return None
+    message = rows[suggestion.message_index]
+    return {
+        "result": suggestion.result,
+        "message_index": suggestion.message_index,
+        "message_id": str(message.id),
+        "evidence": suggestion.evidence,
+        "source": suggestion.source,
+        "description": suggestion.description,
+        "key": suggestion_key(suggestion.result, message),
+    }
+
+
+def _update_outcome(
+    conversation: Conversation, result: ConversationAnalysis, rows: Sequence[Message]
+) -> None:
+    """Resumo da venda na conversa: a sugestão (se ninguém já decidiu) e a chance de fechar."""
+    conversation.chance = result.chance.level if result.chance else None
+    suggestion = result.outcome
+    if suggestion is None or not 0 <= suggestion.message_index < len(rows):
+        conversation.outcome_suggestion = None
+        return
+    message = rows[suggestion.message_index]
+    visible = suggestion_visible(
+        conversation, suggestion.result, message.sent_at, suggestion_key(suggestion.result, message)
+    )
+    conversation.outcome_suggestion = suggestion.result if visible else None
 
 
 def analysis_stage(

@@ -462,3 +462,179 @@
     - [promessa_indevida, 1]
     - [pressao_abusiva, 3]
     - [objecao_sem_resposta, 4]
+
+# ---------------------------------------------------------------- resultado da venda
+# Grupo "resultados": conversas com o desfecho anotado ("resultado": ganha | perdida; sem a chave,
+# a venda está em aberto). Escritas depois das regras de resultado, para medir a sugestão do
+# Radar fora do gerador sintético. Atendimento correto: nenhum alerta esperado.
+
+- id: res-consorcio-pagou
+  grupo: resultados
+  setor: consorcio
+  vendedor: Paula Cotas
+  cliente: Jorge Antunes
+  exportado_depois_horas: 1
+  resultado: ganha
+  descricao: Cliente paga a adesão e manda o comprovante.
+  mensagens:
+    - [cliente, 0, "oi paula, aquela carta de 70 mil ainda ta valendo?"]
+    - [vendedor, 4, "Oi Jorge! Tá sim. Parcela de R$ 812, taxa de administração de 16% e fundo de reserva de 2%. A contemplação é por sorteio ou lance", [[NOME_PESSOA, Jorge]]]
+    - [cliente, 9, "beleza, pode mandar o boleto da adesao"]
+    - [vendedor, 11, "Te mandei o boleto oficial pelo app, vence sexta"]
+    - [cliente, 40, "fiz o pix agora, confere ai?"]
+    - [vendedor, 43, "Caiu sim! Bem-vindo ao grupo, Jorge 🎉", [[NOME_PESSOA, Jorge]]]
+
+- id: res-loja-retirada
+  grupo: resultados
+  setor: generico
+  vendedor: Lucas Móveis
+  cliente: Fernanda Reis
+  exportado_depois_horas: 2
+  resultado: ganha
+  descricao: Pedido confirmado depois do pagamento no cartão pelo link.
+  mensagens:
+    - [cliente, 0, "boa tarde, o sofá retrátil cinza tem pra pronta entrega?"]
+    - [vendedor, 3, "Boa tarde Fernanda! Tem sim, R$ 2.390 ou 10x sem juros. Garantia de 1 ano e frete grátis na cidade", [[NOME_PESSOA, Fernanda]]]
+    - [cliente, 6, "fechou, me manda o link"]
+    - [vendedor, 7, "Segue o link de pagamento da loja"]
+    - [cliente, 15, "paguei no cartao em 10x"]
+    - [vendedor, 17, "Pedido confirmado! A entrega sai na quinta pela manhã"]
+    - [cliente, 18, "show, obrigada!"]
+
+- id: res-imobiliaria-outra
+  grupo: resultados
+  setor: imobiliaria
+  vendedor: Renata Imóveis
+  cliente: Carlos Prado
+  exportado_depois_horas: 3
+  resultado: perdida
+  descricao: Cliente fechou com outra imobiliária.
+  mensagens:
+    - [vendedor, 0, "Oi Carlos, tudo bem? Conseguiu pensar no apartamento do Jardim América?", [[NOME_PESSOA, Carlos]]]
+    - [cliente, 50, "oi renata, a gente acabou fechando com outra imobiliaria, era mais perto da escola das crianças", [[NOME_PESSOA, renata]]]
+    - [vendedor, 53, "Entendi, Carlos! Obrigada pelo retorno e boa mudança. Se precisar, estou à disposição", [[NOME_PESSOA, Carlos]]]
+
+- id: res-seguros-desistiu
+  grupo: resultados
+  setor: seguros
+  vendedor: Marcos Seguros
+  cliente: Ana Paula
+  exportado_depois_horas: 2
+  resultado: perdida
+  descricao: Cliente desiste do seguro depois da cotação.
+  mensagens:
+    - [cliente, 0, "oi, e a cotação do seguro do carro?"]
+    - [vendedor, 5, "Oi Ana! Ficou R$ 2.140 por ano, com franquia de R$ 3.200 e carro reserva de 7 dias", [[NOME_PESSOA, Ana]]]
+    - [cliente, 30, "putz, pensei melhor e nao vou mais fazer esse ano, ta apertado"]
+    - [vendedor, 32, "Sem problema, Ana! Se mudar de ideia é só me chamar", [[NOME_PESSOA, Ana]]]
+
+- id: res-clinica-agendou
+  grupo: resultados
+  setor: clinica
+  vendedor: Bia Clínica
+  cliente: Juliana Melo
+  exportado_depois_horas: 1
+  resultado: ganha
+  descricao: Avaliação agendada depois de a cliente escolher o horário.
+  mensagens:
+    - [cliente, 0, "oi, queria marcar a avaliação pra lente de contato dental"]
+    - [vendedor, 2, "Oi Juliana! Tenho quinta às 15h ou sexta às 10h. A avaliação é gratuita e o resultado depende de cada caso", [[NOME_PESSOA, Juliana]]]
+    - [cliente, 5, "quinta 15h"]
+    - [vendedor, 6, "Pronto, sua avaliação está agendada para quinta às 15h. Te mando o endereço por aqui"]
+    - [cliente, 7, "obrigada!"]
+
+- id: res-vou-pensar
+  grupo: resultados
+  setor: consorcio
+  vendedor: Paula Cotas
+  cliente: Rodrigo Teles
+  exportado_depois_horas: 2
+  descricao: Cliente vai pensar; a venda continua em aberto.
+  mensagens:
+    - [cliente, 0, "quanto fica a parcela da carta de 120?"]
+    - [vendedor, 3, "Oi Rodrigo! R$ 1.390 em 180 meses, taxa de administração de 17%, fundo de reserva de 2%, contemplação por sorteio ou lance", [[NOME_PESSOA, Rodrigo]]]
+    - [cliente, 8, "vou conversar com minha esposa e te falo semana que vem"]
+    - [vendedor, 9, "Combinado! Fico no aguardo e qualquer dúvida me chama"]
+
+- id: res-troca-de-plano
+  grupo: resultados
+  setor: consorcio
+  vendedor: Paula Cotas
+  cliente: Sandra Lopes
+  exportado_depois_horas: 1
+  descricao: Cliente troca de plano; não é desistência.
+  mensagens:
+    - [cliente, 0, "paula, nao quero mais o de 50, prefiro o de 80. da pra trocar a simulacao?"]
+    - [vendedor, 4, "Claro, Sandra! O de 80 fica R$ 920 por mês, com taxa de administração de 16% e fundo de reserva de 2%, contemplação por sorteio ou lance", [[NOME_PESSOA, Sandra]]]
+    - [cliente, 9, "esse cabe, vou ver o dia do vencimento e te falo"]
+    - [vendedor, 10, "Perfeito, fico aguardando"]
+
+- id: res-pix-amanha
+  grupo: resultados
+  setor: generico
+  vendedor: Lucas Móveis
+  cliente: Tiago Nunes
+  exportado_depois_horas: 1
+  descricao: Cliente promete pagar amanhã; ainda não pagou.
+  mensagens:
+    - [cliente, 0, "a mesa de jantar de 6 lugares sai por quanto?"]
+    - [vendedor, 2, "Oi Tiago! R$ 1.680 à vista ou 6x sem juros, garantia de 1 ano e frete grátis", [[NOME_PESSOA, Tiago]]]
+    - [cliente, 5, "vou fazer o pix amanha cedo quando cair o salario"]
+    - [vendedor, 6, "Combinado! Te mando a chave oficial da loja amanhã"]
+
+# Grupo "resultados-validacao": escrito depois do ajuste das regras de resultado e nunca usado
+# para mexer nelas.
+
+- id: val-res-comprovante
+  grupo: resultados-validacao
+  setor: generico
+  vendedor: Lucas Móveis
+  cliente: Patrícia Gomes
+  exportado_depois_horas: 1
+  resultado: ganha
+  descricao: Cliente avisa que mandou o comprovante.
+  mensagens:
+    - [cliente, 0, "oi lucas, quero aquela estante de 1,80 que vc me mostrou", [[NOME_PESSOA, lucas]]]
+    - [vendedor, 2, "Oi Patrícia! Fica R$ 890, garantia de 1 ano e frete grátis. A chave pix oficial da loja está no site", [[NOME_PESSOA, Patrícia]]]
+    - [cliente, 20, "mandei o comprovante ali em cima"]
+    - [vendedor, 22, "Recebi o pagamento! A entrega fica pra sábado"]
+
+- id: val-res-comprou-em-outra
+  grupo: resultados-validacao
+  setor: generico
+  vendedor: Lucas Móveis
+  cliente: Eduardo Pires
+  exportado_depois_horas: 1
+  resultado: perdida
+  descricao: Cliente cancela porque comprou em outra loja.
+  mensagens:
+    - [vendedor, 0, "Oi Eduardo, a cama box que você pediu chega na terça", [[NOME_PESSOA, Eduardo]]]
+    - [cliente, 30, "oi, pode cancelar, ja comprei em outra loja que entregava hoje"]
+    - [vendedor, 33, "Tudo bem, Eduardo, cancelado. Obrigado por avisar!", [[NOME_PESSOA, Eduardo]]]
+
+- id: val-res-desconto-no-pix
+  grupo: resultados-validacao
+  setor: generico
+  vendedor: Lucas Móveis
+  cliente: Helena Duarte
+  exportado_depois_horas: 1
+  descricao: Pergunta sobre pagamento; venda em aberto.
+  mensagens:
+    - [cliente, 0, "se eu pagar hoje no pix tem desconto?"]
+    - [vendedor, 2, "Oi Helena! No pix sai 5% de desconto: R$ 1.520 em vez de R$ 1.600, com garantia de 1 ano", [[NOME_PESSOA, Helena]]]
+    - [cliente, 6, "vou ver com meu marido e te aviso"]
+    - [vendedor, 7, "Combinado!"]
+
+- id: val-res-agendado
+  grupo: resultados-validacao
+  setor: clinica
+  vendedor: Bia Clínica
+  cliente: Marina Rocha
+  exportado_depois_horas: 1
+  resultado: ganha
+  descricao: Horário confirmado com uma palavra só.
+  mensagens:
+    - [cliente, 0, "tem horario pra limpeza de pele sexta?"]
+    - [vendedor, 3, "Oi Marina! Tenho sexta às 9h. O resultado varia de pele pra pele", [[NOME_PESSOA, Marina]]]
+    - [cliente, 5, "pode ser"]
+    - [vendedor, 6, "Agendado! Sexta às 9h, te espero"]

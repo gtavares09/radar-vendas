@@ -85,6 +85,14 @@ class SignalAssessment(BaseModel):
     handled: bool
 
 
+class OutcomeProposal(BaseModel):
+    """O que o LLM acha que aconteceu com a venda, com o trecho que mostra isso."""
+
+    result: Literal["ganha", "perdida"]
+    message_index: int
+    quote: str
+
+
 class LLMReport(BaseModel):
     summary: str = ""
     stage: str | None = None
@@ -95,6 +103,8 @@ class LLMReport(BaseModel):
     objections: list[ObjectionAssessment] | None = None
     requests: list[RequestAssessment] | None = None
     signals: list[SignalAssessment] | None = None
+    #: ``None``: o LLM não viu resultado claro (venda em aberto).
+    outcome: OutcomeProposal | None = None
     strengths: list[str] = Field(default_factory=list)
     improvements: list[str] = Field(default_factory=list)
     provider: str = ""
@@ -172,6 +182,34 @@ class ResponseMetrics:
     pending_wall_minutes: int = 0
 
 
+@dataclass(frozen=True, slots=True)
+class OutcomeSuggestion:
+    """Resultado de venda que a conversa indica (espera confirmação de alguém da empresa)."""
+
+    result: str
+    message_index: int
+    evidence: str
+    #: ``regra`` (sinal do playbook) ou ``llm``.
+    source: str
+    description: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class ChanceReason:
+    text: str
+    #: Pontos que o motivo soma (positivo) ou tira (negativo).
+    effect: int
+
+
+@dataclass(frozen=True, slots=True)
+class ChanceEstimate:
+    """Chance de fechar uma venda em aberto: nível, pontos de 0 a 100 e os motivos."""
+
+    level: str
+    points: int
+    reasons: list[ChanceReason]
+
+
 @dataclass(slots=True)
 class ConversationAnalysis:
     score: int
@@ -192,3 +230,5 @@ class ConversationAnalysis:
     injection_suspected: bool = False
     llm_error: str | None = None
     llm: dict[str, Any] = field(default_factory=dict)
+    outcome: OutcomeSuggestion | None = None
+    chance: ChanceEstimate | None = None

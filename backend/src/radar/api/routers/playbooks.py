@@ -11,6 +11,7 @@ from sqlalchemy import select
 from radar.api.deps import DbDep, request_meta, require
 from radar.api.errors import BadRequest, NotFound, Unprocessable
 from radar.api.schemas.analysis import (
+    OutcomeHitOut,
     PlaybookDetail,
     PlaybookIn,
     PlaybookSummary,
@@ -196,4 +197,16 @@ def test_playbook(
         )
         for h in engine.evaluate(messages)
     ]
-    return PlaybookTestOut(hits=hits, disclosures=engine.disclosures(messages))
+    outcome_hits = [
+        OutcomeHitOut(
+            message_index=h.message_index,
+            signal_id=h.signal_id,
+            result=h.result,
+            evidence=h.evidence,
+            description=h.description,
+        )
+        for h in engine.outcome_signals(messages)
+    ]
+    return PlaybookTestOut(
+        hits=hits, disclosures=engine.disclosures(messages), outcome_hits=outcome_hits
+    )

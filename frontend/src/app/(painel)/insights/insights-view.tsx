@@ -9,6 +9,8 @@ import { api, unwrap } from "@/lib/api/client";
 import { can, useMe } from "@/lib/api/hooks";
 import { plural } from "@/lib/format";
 
+import { SalesSection } from "./sales-section";
+
 const PERIODS = [30, 90, 180];
 
 function minutes(value: number | null | undefined): string {
@@ -31,7 +33,7 @@ export function InsightsView() {
     <>
       <PageTitle
         title="Insights da equipe"
-        lead="Padrões que só aparecem quando se olha todas as conversas juntas: as objeções que mais custam, quem as trata melhor, os alertas que subiram e quem está demorando."
+        lead="Padrões que só aparecem quando se olha todas as conversas juntas: quanto a equipe fecha e o que aparece nas vendas perdidas, as objeções que mais custam, quem as trata melhor e quem está demorando."
       >
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Período" className="flex rounded-lg border border-linha bg-folha p-0.5">
@@ -87,6 +89,8 @@ export function InsightsView() {
                 <p className="text-sm text-grafite">Nada fora do comum neste período.</p>
               )}
             </Panel>
+
+            <SalesSection sales={insights.data.sales} days={days} />
 
             {insights.data.objections.length ? (
               <section aria-labelledby="objecoes">

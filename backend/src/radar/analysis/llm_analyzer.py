@@ -21,6 +21,7 @@ from radar.analysis.models import (
     LLMReport,
     MessageInput,
     ObjectionAssessment,
+    OutcomeProposal,
     RequestAssessment,
     SignalAssessment,
 )
@@ -70,6 +71,12 @@ class SinalCompra(BaseModel):
     atendido: bool
 
 
+class Resultado(BaseModel):
+    situacao: Literal["ganha", "perdida", "em_aberto"] = "em_aberto"
+    mensagem: int | None = None
+    trecho: str = ""
+
+
 class RespostaLLM(BaseModel):
     resumo: str = ""
     etapa_funil: str | None = None
@@ -79,6 +86,7 @@ class RespostaLLM(BaseModel):
     objecoes: list[Objecao] = Field(default_factory=list)
     pedidos: list[Pedido] = Field(default_factory=list)
     sinais_compra: list[SinalCompra] = Field(default_factory=list)
+    resultado: Resultado | None = None
     proxima_mensagem: str = ""
     pontos_fortes: list[str] = Field(default_factory=list)
     pontos_a_melhorar: list[str] = Field(default_factory=list)
@@ -93,6 +101,7 @@ _EXAMPLE = """{
   "objecoes": [{"mensagem": 3, "tipo": "objecao_preco", "tratamento": "bem|parcial|mal|sem_resposta", "resposta": 4}],
   "pedidos": [{"mensagem": 2, "descricao": "simulação", "atendido": false, "resposta": null}],
   "sinais_compra": [{"mensagem": 9, "atendido": true}],
+  "resultado": {"situacao": "ganha|perdida|em_aberto", "mensagem": 12, "trecho": "cópia exata do texto que mostra o resultado"},
   "proxima_mensagem": "sugestão de próxima mensagem para o vendedor",
   "pontos_fortes": ["..."],
   "pontos_a_melhorar": ["..."]
@@ -150,6 +159,11 @@ Tarefas:
    que não apareceu na conversa e não garanta entrega, aprovação ou resultado: quando faltar a
    informação, a mensagem diz que o vendedor vai confirmar. Nunca use marcadores para preencher
    depois (R$ XXX, X dias, [valor]).
+5. Diga se a conversa já mostra o resultado da venda: "ganha" só com a compra feita (pagamento
+   feito ou confirmado, contrato assinado, pedido ou agendamento confirmado); "perdida" só
+   quando o cliente desistiu, disse que não quer mais ou fechou com outra empresa. Pedir preço,
+   dizer "quero fechar" ou "vou pensar" ainda é "em_aberto". Em "trecho", copie exatamente o
+   pedaço da mensagem que mostra o resultado.
 
 Use os números entre colchetes para referir mensagens. Responda apenas com um JSON neste formato:
 {_EXAMPLE}"""
@@ -213,6 +227,16 @@ def _enum[E: (FunnelStage, Sentiment)](value: str | None, enum: type[E]) -> str 
     return normalized if normalized in {e.value for e in enum} else None
 
 
+def _outcome(answer: Resultado | None) -> OutcomeProposal | None:
+    if answer is None or answer.situacao == "em_aberto" or answer.mensagem is None:
+        return None
+    if not answer.trecho.strip():
+        return None
+    return OutcomeProposal(
+        result=answer.situacao, message_index=answer.mensagem, quote=answer.trecho.strip()[:300]
+    )
+
+
 class RouterAnalyzer:
     name = "llm"
 
@@ -267,6 +291,7 @@ class RouterAnalyzer:
                 SignalAssessment(message_index=s.mensagem, handled=s.atendido)
                 for s in answer.sinais_compra
             ],
+            outcome=_outcome(answer.resultado),
             strengths=[s[:300] for s in answer.pontos_fortes[:5]],
             improvements=[s[:300] for s in answer.pontos_a_melhorar[:5]],
             provider=result.provider,

@@ -39,6 +39,9 @@ export type ConversationFilters = {
   seller_id?: string;
   status?: Schemas["ConversationStatus"];
   needs_review?: boolean;
+  outcome?: "ganha" | "perdida" | "aberta";
+  chance?: Schemas["ChanceLevel"];
+  suggested?: boolean;
   limit?: number;
   offset?: number;
 };

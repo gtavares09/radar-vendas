@@ -135,6 +135,7 @@ mark.evidencia[data-severity="info"],
 .marca[data-severity="info"] {
   background: linear-gradient(transparent 10%, var(--color-info-marca) 10%, var(--color-info-marca) 92%, transparent 92%);
 }
+mark.evidencia[data-severity="ok"],
 .marca[data-severity="ok"] {
   background: linear-gradient(transparent 10%, var(--color-ok-marca) 10%, var(--color-ok-marca) 92%, transparent 92%);
 }

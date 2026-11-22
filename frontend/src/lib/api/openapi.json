@@ -262,6 +262,16 @@
             "title": "Alerts",
             "type": "array"
           },
+          "chance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "conversation_id": {
             "format": "uuid",
             "title": "Conversation Id",
@@ -319,6 +329,16 @@
             },
             "title": "Objections",
             "type": "array"
+          },
+          "outcome_suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeSuggestionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "playbook": {
             "title": "Playbook",
@@ -910,6 +930,60 @@
         "title": "CandidateOut",
         "type": "object"
       },
+      "ChanceLevel": {
+        "description": "Chance de fechar estimada para uma venda em aberto (não é probabilidade calibrada).",
+        "enum": [
+          "alta",
+          "media",
+          "baixa"
+        ],
+        "title": "ChanceLevel",
+        "type": "string"
+      },
+      "ChanceOut": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ChanceReasonOut"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "level",
+          "points",
+          "reasons"
+        ],
+        "title": "ChanceOut",
+        "type": "object"
+      },
+      "ChanceReasonOut": {
+        "properties": {
+          "effect": {
+            "title": "Effect",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "effect"
+        ],
+        "title": "ChanceReasonOut",
+        "type": "object"
+      },
       "ChangePasswordIn": {
         "properties": {
           "current_password": {
@@ -1226,6 +1300,16 @@
             "title": "Audio Count",
             "type": "integer"
           },
+          "chance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChanceLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1304,6 +1388,80 @@
             "default": 0,
             "title": "Open Alerts",
             "type": "integer"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SaleResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome At"
+          },
+          "outcome_by_label": {
+            "default": "",
+            "title": "Outcome By Label",
+            "type": "string"
+          },
+          "outcome_note": {
+            "default": "",
+            "title": "Outcome Note",
+            "type": "string"
+          },
+          "outcome_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LossReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Source"
+          },
+          "outcome_suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SaleResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Value"
           },
           "participants": {
             "items": {
@@ -1555,6 +1713,16 @@
             "title": "Audio Count",
             "type": "integer"
           },
+          "chance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChanceLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1615,6 +1783,80 @@
             "default": 0,
             "title": "Open Alerts",
             "type": "integer"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SaleResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome At"
+          },
+          "outcome_by_label": {
+            "default": "",
+            "title": "Outcome By Label",
+            "type": "string"
+          },
+          "outcome_note": {
+            "default": "",
+            "title": "Outcome Note",
+            "type": "string"
+          },
+          "outcome_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LossReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Source"
+          },
+          "outcome_suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SaleResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Value"
           },
           "playbook": {
             "title": "Playbook",
@@ -2015,6 +2257,44 @@
         "title": "ExampleUpdate",
         "type": "object"
       },
+      "FunnelStageOut": {
+        "properties": {
+          "alta": {
+            "title": "Alta",
+            "type": "integer"
+          },
+          "baixa": {
+            "title": "Baixa",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "media": {
+            "title": "Media",
+            "type": "integer"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "label",
+          "open",
+          "alta",
+          "media",
+          "baixa"
+        ],
+        "title": "FunnelStageOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2219,6 +2499,81 @@
           "user"
         ],
         "title": "LoginOut",
+        "type": "object"
+      },
+      "LossReason": {
+        "description": "Por que a venda foi perdida (opcional, escolhido por quem marca).",
+        "enum": [
+          "preco",
+          "concorrente",
+          "sumiu",
+          "desistiu",
+          "sem_perfil",
+          "outro"
+        ],
+        "title": "LossReason",
+        "type": "string"
+      },
+      "LossReasonOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "label",
+          "count"
+        ],
+        "title": "LossReasonOut",
+        "type": "object"
+      },
+      "LostVsWonOut": {
+        "description": "Alerta ou objeção que aparece bem mais nas vendas perdidas que nas ganhas.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "lost_pct": {
+            "title": "Lost Pct",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          },
+          "won_pct": {
+            "title": "Won Pct",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "label",
+          "lost",
+          "won",
+          "lost_pct",
+          "won_pct"
+        ],
+        "title": "LostVsWonOut",
         "type": "object"
       },
       "MeOut": {
@@ -2770,6 +3125,150 @@
         "title": "ObjectionStatsOut",
         "type": "object"
       },
+      "OutcomeHitOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "message_index": {
+            "title": "Message Index",
+            "type": "integer"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "signal_id": {
+            "title": "Signal Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message_index",
+          "signal_id",
+          "result",
+          "evidence",
+          "description"
+        ],
+        "title": "OutcomeHitOut",
+        "type": "object"
+      },
+      "OutcomeIn": {
+        "properties": {
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quando fechou ou foi perdida. Sem fuso, vale o da empresa; sem data, agora.",
+            "title": "Closed At"
+          },
+          "from_suggestion": {
+            "default": false,
+            "description": "Confirmação da sugestão do Radar: sem `closed_at`, vale a hora da mensagem que embasou a sugestão.",
+            "title": "From Suggestion",
+            "type": "boolean"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LossReason"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Motivo da perda (opcional)."
+          },
+          "result": {
+            "$ref": "#/components/schemas/SaleResult",
+            "description": "`ganha` ou `perdida`."
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maximum": 1000000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valor da venda em reais (opcional).",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "OutcomeIn",
+        "type": "object"
+      },
+      "OutcomeSuggestionOut": {
+        "properties": {
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
+          "message_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Index"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "message_id",
+          "message_index",
+          "evidence",
+          "source"
+        ],
+        "title": "OutcomeSuggestionOut",
+        "type": "object"
+      },
       "OverviewOut": {
         "properties": {
           "alert_types": {
@@ -3224,6 +3723,14 @@
             },
             "title": "Hits",
             "type": "array"
+          },
+          "outcome_hits": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OutcomeHitOut"
+            },
+            "title": "Outcome Hits",
+            "type": "array"
           }
         },
         "required": [
@@ -3628,6 +4135,116 @@
         "title": "RuleHitOut",
         "type": "object"
       },
+      "SaleResult": {
+        "description": "Resultado de venda gravado numa conversa (sem resultado = venda em aberto).",
+        "enum": [
+          "ganha",
+          "perdida"
+        ],
+        "title": "SaleResult",
+        "type": "string"
+      },
+      "SalesInsightsOut": {
+        "properties": {
+          "funnel": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStageOut"
+            },
+            "title": "Funnel",
+            "type": "array"
+          },
+          "loss_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/LossReasonOut"
+            },
+            "title": "Loss Reasons",
+            "type": "array"
+          },
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "lost_vs_won": {
+            "items": {
+              "$ref": "#/components/schemas/LostVsWonOut"
+            },
+            "title": "Lost Vs Won",
+            "type": "array"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
+          },
+          "open_high": {
+            "title": "Open High",
+            "type": "integer"
+          },
+          "pending_suggestions": {
+            "title": "Pending Suggestions",
+            "type": "integer"
+          },
+          "previous_win_rate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Win Rate"
+          },
+          "sellers": {
+            "items": {
+              "$ref": "#/components/schemas/SellerSalesRowOut"
+            },
+            "title": "Sellers",
+            "type": "array"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          },
+          "won_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Won Value"
+          }
+        },
+        "required": [
+          "won",
+          "lost",
+          "win_rate",
+          "previous_win_rate",
+          "won_value",
+          "open",
+          "open_high",
+          "pending_suggestions",
+          "funnel",
+          "sellers",
+          "loss_reasons",
+          "lost_vs_won"
+        ],
+        "title": "SalesInsightsOut",
+        "type": "object"
+      },
       "SearchHitOut": {
         "properties": {
           "after": {
@@ -3941,6 +4558,9 @@
             "title": "Recent",
             "type": "array"
           },
+          "sales": {
+            "$ref": "#/components/schemas/SellerSalesOut"
+          },
           "seller": {
             "$ref": "#/components/schemas/SellerBrief"
           },
@@ -3954,6 +4574,7 @@
         },
         "required": [
           "seller",
+          "sales",
           "conversations",
           "average_score",
           "weekly",
@@ -3964,6 +4585,111 @@
           "recent"
         ],
         "title": "SellerPerformanceOut",
+        "type": "object"
+      },
+      "SellerSalesOut": {
+        "properties": {
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "open_high": {
+            "title": "Open High",
+            "type": "integer"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          },
+          "won_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Won Value"
+          }
+        },
+        "required": [
+          "won",
+          "lost",
+          "win_rate",
+          "won_value",
+          "open_high"
+        ],
+        "title": "SellerSalesOut",
+        "type": "object"
+      },
+      "SellerSalesRowOut": {
+        "properties": {
+          "lost": {
+            "title": "Lost",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "open_high": {
+            "title": "Open High",
+            "type": "integer"
+          },
+          "seller_id": {
+            "format": "uuid",
+            "title": "Seller Id",
+            "type": "string"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer"
+          },
+          "won_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Won Value"
+          }
+        },
+        "required": [
+          "won",
+          "lost",
+          "win_rate",
+          "won_value",
+          "open_high",
+          "seller_id",
+          "name"
+        ],
+        "title": "SellerSalesRowOut",
         "type": "object"
       },
       "SellerSummaryOut": {
@@ -4299,6 +5025,9 @@
             "title": "Reference Date",
             "type": "string"
           },
+          "sales": {
+            "$ref": "#/components/schemas/SalesInsightsOut"
+          },
           "sellers": {
             "items": {
               "$ref": "#/components/schemas/SellerHabitsOut"
@@ -4327,6 +5056,7 @@
           "alerts",
           "sellers",
           "team_median_reply_minutes",
+          "sales",
           "highlights"
         ],
         "title": "TeamInsightsOut",
@@ -6425,6 +7155,84 @@
             }
           },
           {
+            "description": "Resultado da venda (`aberta`: ainda sem resultado)",
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ganha",
+                    "perdida",
+                    "aberta"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Resultado da venda (`aberta`: ainda sem resultado)",
+              "title": "Outcome"
+            }
+          },
+          {
+            "description": "Chance de fechar (só vendas em aberto)",
+            "in": "query",
+            "name": "chance",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ChanceLevel"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Chance de fechar (só vendas em aberto)",
+              "title": "Chance"
+            }
+          },
+          {
+            "description": "Só conversas com resultado sugerido pelo Radar esperando confirmação",
+            "in": "query",
+            "name": "suggested",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só conversas com resultado sugerido pelo Radar esperando confirmação",
+              "title": "Suggested"
+            }
+          },
+          {
+            "description": "Id da conversa no seu sistema",
+            "in": "query",
+            "name": "external_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Id da conversa no seu sistema",
+              "title": "External Id"
+            }
+          },
+          {
             "description": "Itens por página",
             "in": "query",
             "name": "limit",
@@ -6752,6 +7560,146 @@
           }
         },
         "summary": "Ouvir o áudio de uma mensagem",
+        "tags": [
+          "conversas"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/outcome": {
+      "delete": {
+        "description": "Tira o resultado: a venda volta a ficar em aberto.",
+        "operationId": "delete_outcome_api_v1_conversations__conversation_id__outcome_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reabrir a venda",
+        "tags": [
+          "conversas"
+        ]
+      },
+      "put": {
+        "description": "Marca a venda como ganha ou perdida (também para confirmar a sugestão do Radar).\n\nVale para o painel e para CRMs: quem marca fica registrado na auditoria e os webhooks que\nassinam `venda.resultado` recebem o aviso. Marcar de novo substitui o resultado anterior.",
+        "operationId": "put_outcome_api_v1_conversations__conversation_id__outcome_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Marcar o resultado",
+        "tags": [
+          "conversas"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/outcome-suggestion": {
+      "delete": {
+        "description": "A sugestão do Radar está errada: ela não volta para a mesma mensagem.",
+        "operationId": "reject_suggestion_api_v1_conversations__conversation_id__outcome_suggestion_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recusar a sugestão de resultado",
         "tags": [
           "conversas"
         ]

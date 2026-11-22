@@ -4,7 +4,7 @@
 
 id: generico
 nome: Genérico (varejo e serviços)
-versao: 2
+versao: 3
 descricao: >
   Riscos que valem para qualquer venda pelo WhatsApp (pagamento fora do canal, pedido de senha,
   pressão, grosseria) e os sinais do cliente (objeções, pedidos e intenção de compra).
@@ -221,6 +221,75 @@ divulgacoes_obrigatorias:
   - id: condicoes-de-compra
     descricao: Informar fidelidade, troca, garantia ou frete
     padroes: ["fidelidade", "garantia", "\\btroca\\b", "frete", "codigo do consumidor", "7 dias"]
+
+sinais_resultado:
+  # Frases que mostram que a venda fechou ou foi perdida. O Radar só SUGERE o resultado, com o
+  # trecho; quem conhece a venda confirma no painel. Pergunta ("pagamento confirmado?") não conta.
+  - id: pagamento-feito
+    resultado: ganha
+    quem: cliente
+    descricao: O cliente avisou que pagou
+    padroes:
+      - "\\b(ja )?(paguei|transferi|fiz o pix|fiz a transferencia|fiz o pagamento)\\b"
+      - "\\bpix (feito|enviado|realizado|ta feito)\\b"
+      - "(segue|mandei|enviei|ta ai|aqui esta) o comprovante"
+    excecoes:
+      # Sem "?" aqui: "fiz o pix, confere aí?" é pagamento feito.
+      - "\\b(outr[oa]|antes|ano passado|errad\\w*|duas vezes|devolv\\w*|estorn\\w*)\\b"
+  - id: pagamento-confirmado
+    resultado: ganha
+    quem: vendedor
+    descricao: O vendedor confirmou o pagamento
+    padroes:
+      - "(pagamento|pix|transferencia|deposito) (foi )?(confirmad|recebid|compensad)\\w*"
+      - "(recebi|recebemos|confirmamos|caiu) (o |seu )?(pix|pagamento|comprovante|deposito)"
+    excecoes: ["\\?", "assim que", "quando (cair|confirmar|receber)", "\\bse\\b"]
+  - id: contrato-assinado
+    resultado: ganha
+    descricao: Contrato assinado
+    padroes:
+      - "contrato (foi )?(assinado|fechado)"
+      - "\\b(ja )?assinei\\b"
+      - "assinatura (feita|concluida|confirmada)"
+    excecoes: ["\\?", "com (outr|a concorr)", "\\bse\\b", "quando"]
+  - id: compra-confirmada
+    resultado: ganha
+    descricao: Compra, pedido ou reserva confirmada
+    padroes:
+      - "\\b(compra|pedido|venda|matricula|reserva) (foi )?(confirmad|concluid|finalizad|aprovad|efetuad)\\w*"
+      - "negocio fechado|venda fechada"
+    excecoes: ["\\?", "\\bse\\b", "assim que", "quando"]
+  - id: parabens-pela-decisao
+    resultado: ganha
+    quem: vendedor
+    descricao: O vendedor deu as boas-vindas de quem comprou
+    padroes:
+      - "parabens pela (decisao|compra|aquisicao|conquista|escolha)"
+    excecoes: ["\\?"]
+  - id: cliente-desistiu
+    resultado: perdida
+    quem: cliente
+    descricao: O cliente desistiu da compra
+    padroes:
+      - "\\b(desisti|desistimos)\\b|\\bvou desistir\\b"
+      - "nao (tenho|temos) mais interesse|perdi o interesse"
+      - "\\bnao (quero|queremos) mais\\b|nao vou (mais )?(querer|fazer|comprar|fechar|levar|contratar)"
+      - "pode (me )?tirar da lista|mudei de (ideia|planos)|deixa pra la"
+      - "^\\W*(infelizmente,? )?nao vai (dar|rolar)\\b"
+    excecoes:
+      - "\\bse\\b"
+      - "esperar|incomodar|atrapalhar|perguntar|so isso|nada alem"
+      # Troca de plano ou de produto não é desistência.
+      - "prefiro|em vez|no lugar|trocar|outro plano|outra opcao"
+  - id: fechou-com-outro
+    resultado: perdida
+    quem: cliente
+    descricao: O cliente fechou com outra empresa
+    padroes:
+      - "\\b(fech|compr|contrat|assin|fiz|fize)\\w* (com|em|n[ao]) (outr[ao]|a concorr|o concorr)"
+      - "acab\\w+ (fechando|comprando|ficando|indo) (com|em|n[ao])"
+      - "vou ficar com (a |o )?(outr[ao]|concorr)"
+    excecoes: ["\\bse\\b", "\\bmas\\b", "\\?"]
 
 objecoes:
   - tipo: objecao_preco

@@ -13,6 +13,20 @@ Conferência da análise com conversas escritas à mão no jeito do WhatsApp de 
 1.1.0). Detalhes e números em [docs/EVALS.md](docs/EVALS.md#conversas-realistas-v11).
 
 ### Adicionado
+- **Resultado da venda**: marcar cada conversa como venda ganha ou perdida (data, valor, motivo da
+  perda), pelo painel ou pela API (`PUT /api/v1/conversations/{id}/outcome`), com auditoria e o
+  evento de webhook `venda.resultado`. O Radar sugere o resultado quando a conversa mostra ("segue
+  o comprovante", "fechei com outra empresa"), com o trecho, e alguém confirma (D70, D72).
+- **Chance de fechar** de cada venda em aberto (alta, média ou baixa), com os motivos a favor e
+  contra, e filtro "em aberto, chance alta" na lista de conversas (D71).
+- Seção **Vendas** nos insights: taxa de fechamento, vendas por vendedor, motivos de perda, vendas
+  em aberto pela chance e o que aparece mais nas vendas perdidas; fechamento na página do
+  vendedor (D73).
+- `sinais_resultado` nos playbooks (venda fechada ou perdida, por setor) e filtros `outcome`,
+  `chance`, `suggested` e `external_id` na listagem de conversas da API.
+- Grupos `resultados` e `resultados-validacao` nos evals, com três travas novas para a sugestão
+  de resultado.
+- A demonstração vem com as vendas antigas marcadas e as da última semana para confirmar.
 - Alerta **Cliente sem resposta**: a conversa terminou com o cliente esperando e o vendedor não
   respondeu mais. A espera também pesa no tempo de resposta e na condução (D66).
 - Reavaliação automática das conversas ao vivo paradas (WhatsApp conectado, Cloud API e API) 2 h,
@@ -33,7 +47,9 @@ Conferência da análise com conversas escritas à mão no jeito do WhatsApp de 
   a sugestão que viola o playbook é descartada.
 
 ### Alterado
-- Playbooks embutidos na versão 2.
+- Playbooks embutidos na versão 3 (versão 2 nos padrões novos, 3 nos sinais de resultado).
+- O prompt do LLM pede também o resultado da venda, com o trecho: a primeira análise de cada
+  conversa depois da atualização não vem do cache.
 
 ## [1.0.0] — 2026-11-19
 

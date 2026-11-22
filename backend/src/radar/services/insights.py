@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from radar.db.models import Alert, Analysis, Conversation, Seller
 from radar.services.analysis import OPEN_STATUSES
-from radar.taxonomy import OBJECTION_TYPES, label_pt
+from radar.taxonomy import LOSS_REASON_PT, OBJECTION_TYPES, FunnelStage, SaleResult, label_pt
 
 WEEKS = 8
 
@@ -88,6 +88,8 @@ _SUMMARY_COLUMNS = (
     Conversation.score,
     Conversation.last_message_at,
     Conversation.open_alerts,
+    Conversation.outcome,
+    Conversation.chance,
 )
 
 
@@ -215,8 +217,17 @@ def seller_performance(db: Session, seller: Seller) -> dict[str, Any]:
             criteria_meta[criterion["id"]] = (criterion["label"], int(criterion["maximum"]))
         improvements.update((analysis.details or {}).get("improvements", []))
 
+    won = [c for c in conversations if c.outcome is SaleResult.GANHA]
+    lost = [c for c in conversations if c.outcome is SaleResult.PERDIDA]
     reference = _aware(conversations[0].last_message_at) if conversations else None
     return {
+        "sales": {
+            "won": len(won),
+            "lost": len(lost),
+            "win_rate": _rate(len(won), len(lost)),
+            "won_value": _money(c.outcome_value_cents for c in won),
+            "open_high": sum(1 for c in conversations if c.outcome is None and c.chance == "alta"),
+        },
         "seller": {"id": seller.id, "display_name": seller.display_name},
         "conversations": len(conversations),
         "average_score": round(sum(scores) / len(scores), 1) if scores else None,
@@ -273,6 +284,218 @@ def _pct(part: float, whole: float) -> int:
     return round(100 * part / whole) if whole else 0
 
 
+def _rate(won: int, lost: int) -> int | None:
+    """Taxa de fechamento: ganhas sobre as vendas com resultado (``None`` sem nenhuma)."""
+    return _pct(won, won + lost) if won + lost else None
+
+
+def _money(values: Any) -> float | None:
+    cents = [v for v in values if v is not None]
+    return round(sum(cents) / 100, 2) if cents else None
+
+
+# ---------------------------------------------------------------- vendas (resultado marcado)
+#: Vendas mínimas de cada lado para comparar o que aparece nas perdidas e nas ganhas.
+_MIN_OUTCOMES = 3
+#: Diferença mínima (pontos percentuais) para dizer que algo "aparece mais nas perdidas".
+_MIN_GAP = 15
+_STAGE_PT = {
+    "primeiro_contato": "Primeiro contato",
+    "qualificacao": "Qualificação",
+    "apresentacao": "Apresentação",
+    "proposta": "Proposta",
+    "negociacao": "Negociação",
+    "fechamento": "Fechamento",
+    "pos_venda": "Pós-venda",
+}
+
+
+def _outcome_rows(db: Session, start: datetime, end: datetime) -> list[Any]:
+    return list(
+        db.execute(
+            select(
+                Conversation.id,
+                Conversation.seller_id,
+                Conversation.outcome,
+                Conversation.outcome_value_cents,
+                Conversation.outcome_reason,
+            ).where(
+                Conversation.outcome.is_not(None),
+                Conversation.outcome_at >= start,
+                Conversation.outcome_at < end,
+            )
+        ).all()
+    )
+
+
+def _patterns_by_conversation(db: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, set[str]]:
+    """Tipos de alerta (menos falso positivo) e de objeção de cada conversa."""
+    found: dict[uuid.UUID, set[str]] = defaultdict(set)
+    if not ids:
+        return found
+    for conversation_id, alert_type in db.execute(
+        select(Alert.conversation_id, Alert.type).where(
+            Alert.conversation_id.in_(ids), Alert.status != "falso_positivo"
+        )
+    ):
+        found[conversation_id].add(alert_type)
+    for conversation_id, objections in db.execute(
+        select(Analysis.conversation_id, Analysis.details["objections"]).where(
+            Analysis.conversation_id.in_(ids), Analysis.is_current.is_(True)
+        )
+    ):
+        found[conversation_id].update(
+            item.get("type") for item in objections or [] if item.get("type") in OBJECTION_TYPES
+        )
+    return found
+
+
+def sales_insights(
+    db: Session,
+    *,
+    since: datetime,
+    reference: datetime,
+    previous_since: datetime,
+    current: Sequence[Any],
+    names: dict[uuid.UUID, str],
+) -> dict[str, Any]:
+    """Resultado das vendas no período (pela data do resultado), o que aparece mais nas
+    perdidas, os motivos de perda e o funil das vendas em aberto."""
+    rows = _outcome_rows(db, since, reference)
+    before = _outcome_rows(db, previous_since, since)
+    won = [r for r in rows if r.outcome is SaleResult.GANHA]
+    lost = [r for r in rows if r.outcome is SaleResult.PERDIDA]
+    won_before = sum(1 for r in before if r.outcome is SaleResult.GANHA)
+
+    by_seller: dict[uuid.UUID, Counter[str]] = defaultdict(Counter)
+    value_by_seller: dict[uuid.UUID, list[int]] = defaultdict(list)
+    for row in rows:
+        if row.seller_id is None:
+            continue
+        by_seller[row.seller_id][row.outcome.value] += 1
+        if row.outcome is SaleResult.GANHA and row.outcome_value_cents is not None:
+            value_by_seller[row.seller_id].append(row.outcome_value_cents)
+
+    # Vendas em aberto: conversas do período sem resultado, pela etapa e pela chance.
+    open_ids = [c.id for c in current if c.outcome is None]
+    stages: dict[uuid.UUID, str | None] = (
+        dict(
+            db.execute(
+                select(Analysis.conversation_id, Analysis.stage).where(
+                    Analysis.conversation_id.in_(open_ids), Analysis.is_current.is_(True)
+                )
+            ).all()
+        )
+        if open_ids
+        else {}
+    )
+    chance_of = {c.id: c.chance for c in current}
+    open_high: Counter[uuid.UUID] = Counter()
+    funnel: dict[str, Counter[str]] = defaultdict(Counter)
+    for conversation in current:
+        if conversation.outcome is not None:
+            continue
+        stage = stages.get(conversation.id) or "sem_etapa"
+        funnel[stage]["open"] += 1
+        funnel[stage][chance_of.get(conversation.id) or "sem_chance"] += 1
+        if conversation.chance == "alta" and conversation.seller_id is not None:
+            open_high[conversation.seller_id] += 1
+    order = [s.value for s in FunnelStage] + ["sem_etapa"]
+    funnel_rows = [
+        {
+            "stage": stage,
+            "label": _STAGE_PT.get(stage, "Sem etapa (análise sem LLM)"),
+            "open": funnel[stage]["open"],
+            "alta": funnel[stage]["alta"],
+            "media": funnel[stage]["media"],
+            "baixa": funnel[stage]["baixa"],
+        }
+        for stage in order
+        if funnel[stage]["open"]
+    ]
+
+    seller_rows: list[dict[str, Any]] = [
+        {
+            "seller_id": seller_id,
+            "name": names.get(seller_id, "Vendedor removido"),
+            "won": counts["ganha"],
+            "lost": counts["perdida"],
+            "win_rate": _rate(counts["ganha"], counts["perdida"]),
+            "won_value": _money(value_by_seller.get(seller_id, [])),
+            "open_high": open_high[seller_id],
+        }
+        for seller_id, counts in by_seller.items()
+    ]
+    for seller_id, count in open_high.items():
+        if seller_id not in by_seller:
+            seller_rows.append(
+                {
+                    "seller_id": seller_id,
+                    "name": names.get(seller_id, "Vendedor removido"),
+                    "won": 0,
+                    "lost": 0,
+                    "win_rate": None,
+                    "won_value": None,
+                    "open_high": count,
+                }
+            )
+
+    def rank(row: dict[str, Any]) -> tuple[int, str]:
+        rate = row["win_rate"]
+        return (-(rate if rate is not None else -1), str(row["name"]))
+
+    seller_rows.sort(key=rank)
+
+    reasons = Counter(r.outcome_reason for r in lost if r.outcome_reason)
+    reason_rows = [
+        {"reason": reason, "label": LOSS_REASON_PT.get(reason, reason), "count": count}
+        for reason, count in reasons.most_common()
+    ]
+
+    comparison: list[dict[str, Any]] = []
+    if len(won) >= _MIN_OUTCOMES and len(lost) >= _MIN_OUTCOMES:
+        patterns = _patterns_by_conversation(db, [r.id for r in rows])
+        kinds = {k for found in patterns.values() for k in found}
+        for kind in kinds:
+            in_lost = sum(1 for r in lost if kind in patterns.get(r.id, set()))
+            in_won = sum(1 for r in won if kind in patterns.get(r.id, set()))
+            lost_pct, won_pct = _pct(in_lost, len(lost)), _pct(in_won, len(won))
+            if in_lost >= 2 and lost_pct - won_pct >= _MIN_GAP:
+                comparison.append(
+                    {
+                        "type": kind,
+                        "label": label_pt(kind),
+                        "lost": in_lost,
+                        "won": in_won,
+                        "lost_pct": lost_pct,
+                        "won_pct": won_pct,
+                    }
+                )
+        comparison.sort(key=lambda r: (-(r["lost_pct"] - r["won_pct"]), r["label"]))
+
+    return {
+        "won": len(won),
+        "lost": len(lost),
+        "win_rate": _rate(len(won), len(lost)),
+        "previous_win_rate": _rate(won_before, len(before) - won_before),
+        "won_value": _money(r.outcome_value_cents for r in won),
+        "open": len(open_ids),
+        "open_high": sum(1 for c in current if c.outcome is None and c.chance == "alta"),
+        "pending_suggestions": int(
+            db.scalar(
+                select(func.count())
+                .select_from(Conversation)
+                .where(Conversation.outcome_suggestion.is_not(None))
+            )
+            or 0
+        ),
+        "funnel": funnel_rows,
+        "sellers": seller_rows,
+        "loss_reasons": reason_rows,
+        "lost_vs_won": comparison[:6],
+    }
+
+
 def team_insights(db: Session, *, days: int) -> dict[str, Any]:
     """Padrões da equipe no período: objeções e quem as trata melhor, alertas que subiram,
     tempo de resposta e pedidos esquecidos, com frases prontas para a reunião da equipe."""
@@ -285,6 +508,14 @@ def team_insights(db: Session, *, days: int) -> dict[str, Any]:
     previous = _period_conversations(db, previous_since, since)
     ids = [c.id for c in current]
     names = {s.id: s.display_name for s in db.scalars(select(Seller)) if s.id is not None}
+    sales = sales_insights(
+        db,
+        since=since,
+        reference=reference,
+        previous_since=previous_since,
+        current=current,
+        names=names,
+    )
     by_conversation = {c.id: c for c in current}
 
     # Só os pedaços do JSON da análise que os insights usam (o resto tem um rótulo por mensagem).
@@ -394,6 +625,27 @@ def team_insights(db: Session, *, days: int) -> dict[str, Any]:
         )
 
     highlights: list[str] = []
+    decided = sales["won"] + sales["lost"]
+    if decided:
+        sentence = (
+            f"A equipe fechou {sales['won']} de {decided} vendas com resultado marcado "
+            f"({sales['win_rate']}%)"
+        )
+        if sales["previous_win_rate"] is not None:
+            sentence += f"; no período anterior, {sales['previous_win_rate']}%"
+        highlights.append(sentence + ".")
+    if sales["lost_vs_won"]:
+        top = sales["lost_vs_won"][0]
+        highlights.append(
+            f"{top['label']} apareceu em {top['lost_pct']}% das vendas perdidas e em "
+            f"{top['won_pct']}% das ganhas: vale olhar como a equipe lida com isso."
+        )
+    if sales["pending_suggestions"]:
+        count = sales["pending_suggestions"]
+        highlights.append(
+            f"{count} {'conversa indica' if count == 1 else 'conversas indicam'} venda fechada "
+            "ou perdida e espera confirmação na lista de conversas."
+        )
     if objection_rows:
         top = objection_rows[0]
         well = f" ({top['bem_pct']}% bem respondida)" if top["bem_pct"] else ""
@@ -451,5 +703,6 @@ def team_insights(db: Session, *, days: int) -> dict[str, Any]:
         "alerts": alert_rows,
         "sellers": seller_rows,
         "team_median_reply_minutes": round(team_median, 1) if team_median is not None else None,
+        "sales": sales,
         "highlights": highlights,
     }

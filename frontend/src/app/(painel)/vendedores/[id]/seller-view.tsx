@@ -4,6 +4,7 @@ import { ChevronLeft, FileDown } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
+import { OutcomeTag } from "@/components/sale-outcome";
 import { WeeklyTrend } from "@/components/trend";
 import {
   DownloadLink,
@@ -17,7 +18,7 @@ import {
   SeverityTag,
 } from "@/components/ui";
 import { can, useMe, useSellerPerformance } from "@/lib/api/hooks";
-import { formatDateTime, formatScore, plural } from "@/lib/format";
+import { formatDateTime, formatMoney, formatScore, plural } from "@/lib/format";
 
 export function SellerView() {
   const { id } = useParams<{ id: string }>();
@@ -41,6 +42,14 @@ export function SellerView() {
             <h1 className="text-[2rem] leading-[1.1] font-extrabold">{data.seller.display_name}</h1>
             <p className="mt-1 text-sm text-grafite">
               {plural(data.conversations, "conversa analisada", "conversas analisadas")}
+              {data.sales.won + data.sales.lost > 0
+                ? `; fechou ${data.sales.won} de ${data.sales.won + data.sales.lost} vendas com resultado marcado (${data.sales.win_rate}%)`
+                : "; nenhuma venda com resultado marcado ainda"}
+              {data.sales.won_value != null ? `, ${formatMoney(data.sales.won_value)} em vendas` : ""}
+              {data.sales.open_high
+                ? `. ${plural(data.sales.open_high, "venda em aberto", "vendas em aberto")} com chance alta`
+                : ""}
+              .
             </p>
           </div>
         </div>
@@ -167,6 +176,7 @@ export function SellerView() {
                     {conversation.last_message_at ? formatDateTime(conversation.last_message_at) : ""}
                   </span>
                   <span className="ml-auto flex items-center gap-3">
+                    {conversation.outcome ? <OutcomeTag outcome={conversation.outcome} /> : null}
                     {conversation.max_severity ? <SeverityTag severity={conversation.max_severity} /> : null}
                     <ScoreBadge score={conversation.score} />
                   </span>

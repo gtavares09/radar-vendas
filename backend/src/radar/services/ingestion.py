@@ -602,6 +602,14 @@ def import_export(db: Session, record: Import, tenant: Tenant, settings: Setting
         "avisos": chat.warnings,
     }
     record.conversation_id = result.conversation.id
+    if options.get("desfecho_demo") and options.get("corte_demo"):
+        from radar.services.outcomes import apply_demo_outcome
+
+        apply_demo_outcome(
+            result.conversation,
+            str(options["desfecho_demo"]),
+            cutoff=datetime.fromisoformat(str(options["corte_demo"])),
+        )
     return result
 
 

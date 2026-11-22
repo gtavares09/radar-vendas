@@ -655,3 +655,64 @@ que nascem dos mesmos padrões que as regras procuram. Em conversas escritas de 
 regras da 1.0 acharam 33% dos alertas (18% na validação). Depois do ajuste, a validação foi para
 36%, com precisão de 100%; com o LLM gratuito, 91% de revocação e todos os críticos encontrados.
 O grupo de validação é o número honesto; o de ajuste mostra só que as regras novas funcionam.
+
+## D70 — Resultado da venda: quem marca é gente; o Radar só sugere
+**Decisão:** cada conversa pode ter um resultado de venda (`ganha` ou `perdida`, com data, valor
+opcional, motivo da perda e observação). Quem grava é alguém da empresa, pelo painel (o vendedor
+nas próprias conversas, a gestão em todas), ou um sistema dela, pela API
+(`PUT /conversations/{id}/outcome`). O Radar apenas **sugere** o resultado quando a conversa mostra
+("paguei, segue o comprovante", "fechei com outra empresa"), com o trecho, e a sugestão só vale
+depois de confirmada; recusar a sugestão a esconde para aquela mensagem. Uma conversa é o fio
+inteiro com o cliente, então o resultado tem data e uma mensagem **posterior** que indica outro
+resultado volta a gerar sugestão (o cliente que desistiu e depois pagou); o resultado gravado
+nunca muda sozinho. Marcar, reabrir e recusar ficam na auditoria; marcar e reabrir avisam o
+evento de webhook `venda.resultado`.
+**Alternativas:** gravar direto o que o Radar deduz; puxar o resultado só do CRM; um negócio
+(deal) separado da conversa, com vários por cliente.
+**Motivo:** a comparação com a concorrência (RD Station, Gong, Apre.Chat) mostrou que o que falta
+ao Radar é ligar a análise ao dinheiro: hoje ele diz "o vendedor errou", nunca "isso custou
+vendas". Taxa de fechamento calculada sobre palpites seria pior que nenhuma; por isso a sugestão
+espera alguém confirmar. Um "deal" separado resolveria o cliente que compra duas vezes, mas
+obriga a empresa a abrir e fechar negócios à mão; a data no resultado cobre o caso comum.
+
+## D71 — Chance de fechar é uma estimativa explicada, não uma probabilidade
+**Decisão:** cada venda em aberto ganha uma chance de fechar (`alta`, `media` ou `baixa`, com
+pontos de 0 a 100 e até quatro motivos a favor e contra), calculada pelo Radar a partir do que a
+análise já sabe: sinal de compra atendido ou não, etapa e sentimento (com LLM), pedidos atendidos,
+objeções, cliente esperando resposta e silêncio sem follow-up. Os pesos estão em
+`radar/analysis/chance.py`. A chance vai para a conversa (filtro "em aberto, chance alta" na
+lista) e some quando há resultado.
+**Alternativas:** pedir a probabilidade ao LLM; treinar um modelo com os desfechos do gerador
+sintético.
+**Motivo:** sem vendas marcadas de verdade não há como calibrar um número; um "73%" passaria uma
+precisão que não existe. Os desfechos do gerador saem do mesmo roteiro que gera os sinais, então
+um modelo treinado neles mediria o próprio gerador. Com os resultados que as empresas marcarem
+(D70), os insights mostram o fechamento por nível e os pesos podem ser revistos.
+
+## D72 — Sinais de resultado ficam no playbook; o LLM só vale com o trecho
+**Decisão:** as frases que indicam venda fechada ou perdida ficam em `sinais_resultado` no YAML do
+playbook (herdáveis, desativáveis e testáveis como as regras), com quem escreve (`cliente`,
+`vendedor` ou `qualquer`), padrões, termos e exceções, e passam pela mesma supressão de negação e
+citação das regras. Pergunta não conta ("pedido confirmado?"), exceto para "fiz o pix, confere
+aí?". O LLM também diz o resultado, mas só vale se o trecho citado estiver na conversa; vale o
+indício mais recente. Uma venda "perdida" é descartada se o cliente mostra interesse depois (sinal
+de compra ou pedido): "não quero mais" seguido de "como faço pra pagar?" é objeção.
+**Alternativas:** só o LLM; um rótulo novo no classificador (exigiria retreinar).
+**Motivo:** funciona sem LLM e sem modelo, a empresa ajusta o vocabulário do setor (apólice
+emitida, avaliação agendada, escritura assinada) sem programar, e o grounding evita resultado
+inventado. Nas conversas escritas à mão, a sugestão acertou 7 de 7 e achou 7 de 8 resultados
+(EVALS.md).
+
+## D73 — Insights de vendas: pela data do resultado, e "aparece mais nas perdidas" com cautela
+**Decisão:** os insights ganham a seção Vendas: taxa de fechamento (ganhas sobre ganhas + perdidas,
+pela data do resultado, comparada ao período anterior), valor ganho, vendas por vendedor, motivos
+de perda, vendas em aberto pela chance (e pela etapa, quando há LLM) e "o que aparece mais nas
+vendas perdidas": alertas e objeções presentes em pelo menos duas perdidas e 15 pontos
+percentuais acima das ganhas, só com 3 ganhas e 3 perdidas ou mais. O painel diz que aparecer
+junto não prova causa. A demonstração vem com as vendas antigas marcadas pelo gestor fictício
+(desfecho do gerador) e as da última semana em aberto, para o Radar sugerir.
+**Alternativas:** período pela última mensagem; mostrar a comparação com qualquer número de
+vendas.
+**Motivo:** o gestor pensa em "quanto fechamos este mês", e a venda fecha quando fecha, não
+quando a conversa começou. Com poucas vendas, uma diferença de 100% contra 0% é acaso; o mínimo
+evita conclusões erradas na reunião da equipe.

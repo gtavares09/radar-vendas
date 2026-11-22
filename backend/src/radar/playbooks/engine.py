@@ -17,7 +17,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from radar.playbooks.schema import Playbook, Rule, compile_folded
+from radar.playbooks.schema import OutcomeSignal, Playbook, Rule, compile_folded
 from radar.taxonomy import SenderRole, Severity
 from radar.textutil import fold
 
@@ -49,11 +49,35 @@ class RuleHit:
 
 
 @dataclass(frozen=True, slots=True)
+class OutcomeHit:
+    """Frase de um sinal de resultado (venda fechada ou perdida) numa mensagem."""
+
+    signal_id: str
+    result: str
+    message_index: int
+    start: int
+    end: int
+    evidence: str
+    description: str
+
+
+@dataclass(frozen=True, slots=True)
 class _CompiledRule:
     rule: Rule
     patterns: tuple[re.Pattern[str], ...]
     exceptions: tuple[re.Pattern[str], ...]
     severity: Severity | None
+
+
+@dataclass(frozen=True, slots=True)
+class _CompiledSignal:
+    signal: OutcomeSignal
+    patterns: tuple[re.Pattern[str], ...]
+    exceptions: tuple[re.Pattern[str], ...]
+
+
+def _term_pattern(term: str) -> re.Pattern[str]:
+    return re.compile(r"(?<![\w])" + re.escape(fold(term)).replace(r"\ ", r"\s+") + r"(?![\w])")
 
 
 def _whole_words(folded: str, start: int, end: int) -> tuple[int, int]:
@@ -78,10 +102,7 @@ class RuleEngine:
         compiled = []
         for rule in playbook.regras:
             patterns = [compile_folded(p) for p in rule.padroes]
-            patterns += [
-                re.compile(r"(?<![\w])" + re.escape(fold(t)).replace(r"\ ", r"\s+") + r"(?![\w])")
-                for t in rule.termos
-            ]
+            patterns += [_term_pattern(t) for t in rule.termos]
             compiled.append(
                 _CompiledRule(
                     rule=rule,
@@ -91,6 +112,17 @@ class RuleEngine:
                 )
             )
         self._rules = tuple(compiled)
+        self._signals = tuple(
+            _CompiledSignal(
+                signal=signal,
+                patterns=tuple(
+                    [compile_folded(p) for p in signal.padroes]
+                    + [_term_pattern(t) for t in signal.termos]
+                ),
+                exceptions=tuple(compile_folded(e) for e in signal.excecoes),
+            )
+            for signal in playbook.sinais_resultado
+        )
         self._disclosures = [
             (d.id, tuple(compile_folded(p) for p in d.padroes))
             for d in playbook.divulgacoes_obrigatorias
@@ -98,13 +130,19 @@ class RuleEngine:
 
     # ------------------------------------------------------------ supressão
     def _suppressed(
-        self, compiled: _CompiledRule, folded: str, start: int, end: int, sender: SenderRole
+        self,
+        exceptions: tuple[re.Pattern[str], ...],
+        negation: bool,
+        folded: str,
+        start: int,
+        end: int,
+        sender: SenderRole,
     ) -> bool:
         left, right = _clause(folded, start, end)
         clause = folded[left:right]
-        if any(pattern.search(clause) for pattern in compiled.exceptions):
+        if any(pattern.search(clause) for pattern in exceptions):
             return True
-        if not compiled.rule.considera_negacao:
+        if not negation:
             return False
         question = clause.rstrip().endswith("?")
         if sender is SenderRole.CLIENTE and question:
@@ -129,7 +167,14 @@ class RuleEngine:
                 for match in pattern.finditer(folded):
                     if match.end() == match.start():
                         continue
-                    if self._suppressed(compiled, folded, match.start(), match.end(), sender):
+                    if self._suppressed(
+                        compiled.exceptions,
+                        rule.considera_negacao,
+                        folded,
+                        match.start(),
+                        match.end(),
+                        sender,
+                    ):
                         continue
                     start, end = _whole_words(folded, match.start(), match.end())
                     hit = RuleHit(
@@ -153,6 +198,52 @@ class RuleEngine:
         hits: list[RuleHit] = []
         for index, (sender, text) in enumerate(messages):
             hits.extend(self.evaluate_message(text, sender, index))
+        return hits
+
+    def outcome_signals(self, messages: Sequence[tuple[SenderRole, str]]) -> list[OutcomeHit]:
+        """Frases de venda fechada ou perdida, na ordem da conversa (uma por mensagem)."""
+        hits: list[OutcomeHit] = []
+        for index, (sender, text) in enumerate(messages):
+            folded = fold(text)
+            best: OutcomeHit | None = None
+            for compiled in self._signals:
+                signal = compiled.signal
+                if not signal.matches_sender(sender):
+                    continue
+                for pattern in compiled.patterns:
+                    match = next(
+                        (
+                            m
+                            for m in pattern.finditer(folded)
+                            if m.end() > m.start()
+                            and not self._suppressed(
+                                compiled.exceptions,
+                                signal.considera_negacao,
+                                folded,
+                                m.start(),
+                                m.end(),
+                                sender,
+                            )
+                        ),
+                        None,
+                    )
+                    if match is None:
+                        continue
+                    start, end = _whole_words(folded, match.start(), match.end())
+                    # Na mesma mensagem, a frase mais adiante vale ("paguei… desisti").
+                    if best is None or start > best.start:
+                        best = OutcomeHit(
+                            signal_id=signal.id,
+                            result=signal.resultado.value,
+                            message_index=index,
+                            start=start,
+                            end=end,
+                            evidence=text[start:end],
+                            description=signal.descricao,
+                        )
+                    break
+            if best is not None:
+                hits.append(best)
         return hits
 
     def disclosures(self, messages: Sequence[tuple[SenderRole, str]]) -> dict[str, int | None]:

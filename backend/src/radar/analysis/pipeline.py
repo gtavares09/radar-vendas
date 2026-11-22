@@ -17,6 +17,7 @@ import re
 from collections import defaultdict
 from collections.abc import Sequence
 
+from radar.analysis.chance import estimate_chance
 from radar.analysis.metrics import compute_metrics
 from radar.analysis.models import (
     Candidate,
@@ -28,6 +29,7 @@ from radar.analysis.models import (
     LLMUnavailable,
     MessageClassifier,
     ObjectionAssessment,
+    OutcomeSuggestion,
     RequestAssessment,
     SignalAssessment,
 )
@@ -549,6 +551,77 @@ def _safe_suggestion(suggestion: str, engine: RuleEngine, analysis: _Analysis) -
     return ""
 
 
+def _outcome_suggestion(
+    engine: RuleEngine, report: LLMReport | None, analysis: _Analysis
+) -> OutcomeSuggestion | None:
+    """O resultado que a conversa indica: o sinal do playbook mais recente ou o do LLM (só com
+    o trecho achado na conversa). Vale o que aparece por último: o cliente que pagou e depois
+    cancelou perdeu a venda."""
+    hits = engine.outcome_signals([(m.sender, m.text) for m in analysis.messages])
+    found = (
+        OutcomeSuggestion(
+            hits[-1].result,
+            hits[-1].message_index,
+            hits[-1].evidence,
+            "regra",
+            hits[-1].description,
+        )
+        if hits
+        else None
+    )
+    proposal = report.outcome if report is not None else None
+    if proposal is None:
+        return _still_lost(found, analysis)
+    located = None
+    for index in (proposal.message_index, proposal.message_index - 1, proposal.message_index + 1):
+        if 0 <= index < len(analysis.messages):
+            span = ground(proposal.quote, analysis.messages[index].text)
+            if span is not None:
+                located = (index, *span)
+                break
+    if located is None:
+        analysis.discarded.append(
+            {
+                "tipo": "resultado",
+                "mensagem": proposal.message_index,
+                "camada": "llm",
+                "motivo": "evidência não encontrada na conversa",
+                "citacao": proposal.quote[:200],
+            }
+        )
+        return found
+    index, start, end = located
+    if found is not None and found.message_index > index:
+        return _still_lost(found, analysis)
+    evidence = analysis.messages[index].text[start:end]
+    return _still_lost(OutcomeSuggestion(proposal.result, index, evidence, "llm"), analysis)
+
+
+def _still_lost(
+    suggestion: OutcomeSuggestion | None, analysis: _Analysis
+) -> OutcomeSuggestion | None:
+    """Venda perdida só se o cliente não voltou a querer comprar depois ("não quero mais" e,
+    mais adiante, "como faço pra pagar?" é objeção, não desistência)."""
+    if suggestion is None or suggestion.result != "perdida":
+        return suggestion
+    later = [
+        index
+        for index, labels in analysis.labels.items()
+        if index > suggestion.message_index and labels & {"sinal_compra", "pedido_cliente"}
+    ]
+    if not later:
+        return suggestion
+    analysis.discarded.append(
+        {
+            "tipo": "resultado",
+            "mensagem": suggestion.message_index,
+            "camada": suggestion.source,
+            "motivo": f"o cliente voltou a mostrar interesse na mensagem {min(later)}",
+        }
+    )
+    return None
+
+
 def analyze_conversation(
     conversation: ConversationInput,
     *,
@@ -707,6 +780,18 @@ def analyze_conversation(
     )
     findings.sort(key=lambda f: (f.message_index if f.message_index is not None else 10**9, f.type))
     suggestion = _safe_suggestion(report.suggestion, engine, state) if report else ""
+    outcome = _outcome_suggestion(engine, report, state)
+    chance = estimate_chance(
+        stage=report.stage if report else None,
+        sentiment=report.sentiment if report else None,
+        signals=signals,
+        objections=objections,
+        requests=requests,
+        findings=findings,
+        metrics=metrics,
+        follow_up_hours=conversation.follow_up_hours,
+        outcome=outcome,
+    )
     return ConversationAnalysis(
         score=score,
         criteria=criteria,
@@ -725,6 +810,8 @@ def analyze_conversation(
         improvements=report.improvements if report else [],
         injection_suspected=injection,
         llm_error=llm_error,
+        outcome=outcome,
+        chance=chance,
         llm=(
             {
                 "provider": report.provider,

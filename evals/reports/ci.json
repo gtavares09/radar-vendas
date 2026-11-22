@@ -10,7 +10,7 @@
       [
         "mascara",
         "cobertura da máscara ≥ 92% (só regex; com o NER próprio passa de 99%)",
-        0.9555555555555556,
+        0.9682539682539683,
         true
       ],
       [
@@ -68,6 +68,24 @@
         true
       ],
       [
+        "resultado_a_mao",
+        "nenhuma sugestão de resultado de venda errada nas conversas escritas à mão",
+        0,
+        true
+      ],
+      [
+        "resultado_precisao",
+        "precisão da sugestão de resultado de venda ≥ 85%",
+        0.9,
+        true
+      ],
+      [
+        "resultado_revocacao",
+        "revocação da sugestão de resultado nas conversas escritas à mão ≥ 75%",
+        0.875,
+        true
+      ],
+      [
         "nota",
         "nota média: bom > médio > problemático",
         true,
@@ -76,12 +94,14 @@
     ]
   },
   "resumo": {
-    "casos": 54,
+    "casos": 66,
     "por_grupo": {
       "amostras": 10,
       "desafio": 20,
       "realistas": 16,
-      "realistas-validacao": 8
+      "realistas-validacao": 8,
+      "resultados": 8,
+      "resultados-validacao": 4
     },
     "alertas": {
       "conversa": {
@@ -665,11 +685,69 @@
             "f1": 0.8
           }
         }
+      },
+      "resultados": {
+        "conversa": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precisao": null,
+          "revocacao": null,
+          "f1": null
+        },
+        "mensagem": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precisao": null,
+          "revocacao": null,
+          "f1": null
+        },
+        "criticos": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precisao": null,
+          "revocacao": null,
+          "f1": null
+        },
+        "falsos_alarmes_criticos": [],
+        "falsos_positivos_por_conversa": 0,
+        "por_tipo": {}
+      },
+      "resultados-validacao": {
+        "conversa": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precisao": null,
+          "revocacao": null,
+          "f1": null
+        },
+        "mensagem": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precisao": null,
+          "revocacao": null,
+          "f1": null
+        },
+        "criticos": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precisao": null,
+          "revocacao": null,
+          "f1": null
+        },
+        "falsos_alarmes_criticos": [],
+        "falsos_positivos_por_conversa": 0,
+        "por_tipo": {}
       }
     },
     "mascara": {
-      "entidades": 45,
-      "cobertura": 0.9555555555555556,
+      "entidades": 63,
+      "cobertura": 0.9682539682539683,
       "vazamentos": [
         {
           "caso": "desafio-nome-minusculo-01",
@@ -682,7 +760,7 @@
           "tipo": "CPF"
         }
       ],
-      "trechos_mascarados_a_mais": 2,
+      "trechos_mascarados_a_mais": 4,
       "conversas_desalinhadas": 0,
       "por_tipo": {
         "CONTA_BANCARIA": {
@@ -702,8 +780,8 @@
           "cobertura": 1.0
         },
         "NOME_PESSOA": {
-          "entidades": 21,
-          "cobertura": 0.9523809523809523
+          "entidades": 39,
+          "cobertura": 0.9743589743589743
         },
         "PIX": {
           "entidades": 2,
@@ -735,28 +813,93 @@
       "ordem_respeitada": true
     },
     "identificacao": {
-      "conversas": 54,
+      "conversas": 66,
       "acerto": 1.0,
       "confianca": {
-        "media": 53,
+        "media": 65,
         "baixa": 1
       },
       "erros_de_leitura": []
     },
+    "resultado": {
+      "tp": 9,
+      "fp": 1,
+      "fn": 4,
+      "precisao": 0.9,
+      "revocacao": 0.6923076923076923,
+      "f1": 0.7826086956521738,
+      "sugestoes": 10,
+      "com_resultado": 13,
+      "por_resultado": {
+        "ganha": {
+          "tp": 4,
+          "fp": 1,
+          "fn": 4,
+          "precisao": 0.8,
+          "revocacao": 0.5,
+          "f1": 0.6153846153846154
+        },
+        "perdida": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        }
+      },
+      "sugestoes_erradas": [
+        {
+          "caso": "amostra-imobiliaria-1",
+          "grupo": "amostras",
+          "sugerido": "ganha",
+          "esperado": null
+        }
+      ]
+    },
+    "resultado_escrito_a_mao": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 1,
+      "precisao": 1.0,
+      "revocacao": 0.875,
+      "f1": 0.9333333333333333,
+      "sugestoes": 7,
+      "com_resultado": 8,
+      "por_resultado": {
+        "ganha": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 1,
+          "precisao": 1.0,
+          "revocacao": 0.8,
+          "f1": 0.888888888888889
+        },
+        "perdida": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        }
+      },
+      "sugestoes_erradas": []
+    },
     "custo": {
       "tempo_ms": {
-        "mediana": 6.6,
+        "mediana": 8.0,
         "p95": 9.8,
-        "max": 13.4
+        "max": 13.8
       },
       "tempo_por_etapa_ms": {
-        "analise": 0.5,
-        "leitura": 0.3,
+        "analise": 0.6,
+        "leitura": 0.2,
         "mascara": 0.2
       },
       "llm": {
         "conversas_com_llm": 0,
-        "conversas_sem_llm": 54,
+        "conversas_sem_llm": 66,
         "provedores": {},
         "do_cache": 0,
         "tokens_entrada": 0,

@@ -9,6 +9,7 @@ import { AlertReview } from "@/components/alert-review";
 import { CoachNotes, CoachReplyPanel, SaveExampleForm } from "@/components/coach";
 import { MessageBubble } from "@/components/message-bubble";
 import { RemovalRequestBox } from "@/components/removal-request";
+import { SaleOutcomePanel } from "@/components/sale-outcome";
 import { ScorePanel } from "@/components/score-panel";
 import { Button, ErrorNote, Initials, Loading, Panel, SeverityTag, StatusTag } from "@/components/ui";
 import { api, type Schemas, unwrap } from "@/lib/api/client";
@@ -173,6 +174,18 @@ export function ConversationView() {
   if (!data) return <Loading />;
   const result = analysis.data;
   const sellerName = data.seller?.display_name ?? "vendedor não identificado";
+  const salePanel = (
+    <SaleOutcomePanel
+      conversation={data}
+      analysis={result}
+      canMark={can(me, "importar")}
+      onChanged={() => void Promise.all([conversation.mutate(), analysis.mutate()])}
+      onShowMessage={(messageId) => {
+        setClicked(messageId);
+        scrollToMessage(messageId);
+      }}
+    />
+  );
   const playbookName = playbooks.data?.find((p) => p.slug === data.playbook)?.name ?? data.playbook;
 
   return (
@@ -300,14 +313,18 @@ export function ConversationView() {
             </p>
           ) : null}
           {!result ? (
-            <Panel className="p-5 text-sm text-grafite">
-              {data.status === "erro" ? "A análise falhou. Tente analisar de novo." : "A análise ainda não terminou."}
-            </Panel>
+            <>
+              <Panel className="p-5 text-sm text-grafite">
+                {data.status === "erro" ? "A análise falhou. Tente analisar de novo." : "A análise ainda não terminou."}
+              </Panel>
+              {salePanel}
+            </>
           ) : (
             <>
               <Panel className="p-5">
                 <ScorePanel score={result.score} criteria={result.criteria} />
               </Panel>
+              {salePanel}
               {result.summary || result.suggestion ? (
                 <Panel className="space-y-4 p-5">
                   {result.summary ? (

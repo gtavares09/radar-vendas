@@ -132,6 +132,51 @@ class Outcome(StrEnum):
     ESFRIOU = "esfriou"
 
 
+class SaleResult(StrEnum):
+    """Resultado de venda gravado numa conversa (sem resultado = venda em aberto)."""
+
+    GANHA = "ganha"
+    PERDIDA = "perdida"
+
+
+class LossReason(StrEnum):
+    """Por que a venda foi perdida (opcional, escolhido por quem marca)."""
+
+    PRECO = "preco"
+    CONCORRENTE = "concorrente"
+    SUMIU = "sumiu"
+    DESISTIU = "desistiu"
+    SEM_PERFIL = "sem_perfil"
+    OUTRO = "outro"
+
+
+class OutcomeSource(StrEnum):
+    """De onde veio o resultado da venda."""
+
+    PAINEL = "painel"
+    API = "api"
+    #: Sugestão do Radar confirmada por alguém da empresa.
+    SUGESTAO = "sugestao"
+
+
+class ChanceLevel(StrEnum):
+    """Chance de fechar estimada para uma venda em aberto (não é probabilidade calibrada)."""
+
+    ALTA = "alta"
+    MEDIA = "media"
+    BAIXA = "baixa"
+
+
+LOSS_REASON_PT: dict[str, str] = {
+    "preco": "Preço",
+    "concorrente": "Fechou com concorrente",
+    "sumiu": "Cliente sumiu",
+    "desistiu": "Desistiu da compra",
+    "sem_perfil": "Sem perfil ou crédito",
+    "outro": "Outro motivo",
+}
+
+
 class Sentiment(StrEnum):
     POSITIVO = "positivo"
     NEUTRO = "neutro"

@@ -49,6 +49,7 @@ log = get_logger(__name__)
 EVENTS: dict[str, str] = {
     "alerta.criado": "Um alerta novo apareceu numa conversa (risco ou oportunidade perdida).",
     "analise.concluida": "Uma conversa foi analisada ou reanalisada (nota, resumo, sugestão).",
+    "venda.resultado": "Alguém marcou uma venda como ganha ou perdida (ou reabriu a venda).",
 }
 PING = "ping"
 RETRY_DELAYS: tuple[timedelta, ...] = (
@@ -179,6 +180,8 @@ def _conversation_data(conversation: Conversation, settings: Settings) -> dict[s
         "nota": conversation.score,
         "alertas_abertos": conversation.open_alerts,
         "severidade_maxima": conversation.max_severity,
+        "resultado": conversation.outcome.value if conversation.outcome else None,
+        "chance": conversation.chance,
         "url": conversation_url(conversation.id, settings),
     }
 
@@ -217,6 +220,21 @@ def analysis_data(
                 for c in analysis.criteria
             ],
             "alertas_novos": new_alerts,
+        },
+        "conversa": _conversation_data(conversation, settings),
+    }
+
+
+def outcome_data(conversation: Conversation, settings: Settings) -> dict[str, Any]:
+    cents = conversation.outcome_value_cents
+    return {
+        "venda": {
+            "resultado": conversation.outcome.value if conversation.outcome else None,
+            "quando": conversation.outcome_at.isoformat() if conversation.outcome_at else None,
+            "valor": round(cents / 100, 2) if cents is not None else None,
+            "motivo": conversation.outcome_reason,
+            "origem": conversation.outcome_source,
+            "marcado_por": conversation.outcome_by_label or None,
         },
         "conversa": _conversation_data(conversation, settings),
     }

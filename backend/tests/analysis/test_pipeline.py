@@ -538,3 +538,94 @@ def test_prometer_mandar_depois_nao_atende_o_pedido(reply: str, pending: bool):
     lines = [(C, "Pode me mandar a simulação?"), (V, reply)]
     analysis = analyze_conversation(conv(lines, sector="imobiliaria"))
     assert ("pedido_pendente" in types(analysis)) is pending
+
+
+# ---------------------------------------------------------------- resultado da venda e chance
+def test_sinal_do_playbook_vira_sugestao_de_venda_ganha_e_chance_alta():
+    analysis = analyze_conversation(
+        conv(
+            [
+                (C, "Quero entrar no de 80 mil"),
+                (V, "Te mandei o contrato, a parcela fica R$ 980"),
+                (C, "Pronto, paguei a adesão, segue o comprovante"),
+            ]
+        )
+    )
+    assert analysis.outcome is not None
+    assert (analysis.outcome.result, analysis.outcome.message_index) == ("ganha", 2)
+    assert analysis.outcome.source == "regra"
+    assert analysis.chance is not None
+    assert analysis.chance.level == "alta"
+
+
+def test_sem_resultado_a_chance_vem_com_motivos():
+    analysis = analyze_conversation(
+        conv(
+            [
+                (C, "Me manda uma simulação do de 100 mil?"),
+                (V, "Segue a simulação: R$ 1.150 por mês"),
+                (C, "Gostei, quero fechar"),
+            ]
+        )
+    )
+    assert analysis.outcome is None
+    assert analysis.chance is not None
+    texts = [r.text for r in analysis.chance.reasons]
+    assert any("fechar" in t for t in texts)
+    assert all(r.effect for r in analysis.chance.reasons)
+
+
+def test_resultado_do_llm_precisa_do_trecho_na_conversa():
+    lines = [
+        (C, "Quanto fica?"),
+        (V, "R$ 640 por mês"),
+        (C, "Vou ficar com a proposta do banco mesmo, obrigado"),
+    ]
+    from radar.analysis.models import OutcomeProposal
+
+    grounded = analyze_conversation(
+        conv(lines),
+        llm=FakeLLM(
+            report(
+                outcome=OutcomeProposal(
+                    result="perdida", message_index=2, quote="vou ficar com a proposta do banco"
+                )
+            )
+        ),
+    )
+    assert grounded.outcome is not None
+    assert (grounded.outcome.result, grounded.outcome.source) == ("perdida", "llm")
+    assert grounded.chance is not None
+    assert grounded.chance.level == "baixa"
+
+    invented = analyze_conversation(
+        conv(lines),
+        llm=FakeLLM(
+            report(outcome=OutcomeProposal(result="ganha", message_index=2, quote="paguei tudo"))
+        ),
+    )
+    assert invented.outcome is None
+    assert any(d["tipo"] == "resultado" for d in invented.discarded)
+
+
+def test_sinal_mais_recente_vence_o_do_llm():
+    from radar.analysis.models import OutcomeProposal
+
+    analysis = analyze_conversation(
+        conv(
+            [
+                (C, "Fechei com outra empresa"),
+                (V, "Que pena! Se mudar de ideia, estou aqui"),
+                (C, "Voltei, a outra não deu certo. Já fiz o pix pra vocês"),
+            ]
+        ),
+        llm=FakeLLM(
+            report(
+                outcome=OutcomeProposal(
+                    result="perdida", message_index=0, quote="Fechei com outra empresa"
+                )
+            )
+        ),
+    )
+    assert analysis.outcome is not None
+    assert (analysis.outcome.result, analysis.outcome.message_index) == ("ganha", 2)

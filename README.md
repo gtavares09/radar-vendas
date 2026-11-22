@@ -56,6 +56,7 @@ Análise em três camadas auditáveis
         │
         ▼
 Alertas com evidência · nota 0–100 explicável · resumo · sugestão de próxima mensagem
+chance de fechar · resultado da venda sugerido (alguém confirma)
         │
         ▼
 Painel web · avisos por e-mail e Telegram · webhooks assinados (N8N, CRM) · CSV
@@ -142,11 +143,11 @@ uv run python scripts/publish_hf.py space --namespace SEU_USUARIO --yes   # publ
 |---|---|
 | Visão geral | o que pede atenção agora: alertas críticos com o trecho, nota média, tendência das últimas 8 semanas e a equipe da pior para a melhor nota |
 | Alertas | fila com filtros (severidade, status, tipo, vendedor); revisar, marcar falso positivo, atribuir responsável e anotar sem sair da lista |
-| Conversas | importar exports e abrir cada conversa no estilo do WhatsApp, com o trecho de cada alerta marcado na cor da severidade e a nota explicada ao lado |
-| Vendedores | nota, evolução semanal, objeções que mais custam, alertas em aberto e pontos a melhorar de cada pessoa |
+| Conversas | importar exports e abrir cada conversa no estilo do WhatsApp, com o trecho de cada alerta marcado na cor da severidade, a nota explicada ao lado e o resultado da venda: marcar ganha ou perdida, confirmar o que o Radar sugere e ver a chance de fechar das vendas em aberto |
+| Vendedores | nota, fechamento, evolução semanal, objeções que mais custam, alertas em aberto e pontos a melhorar de cada pessoa |
 | Busca | perguntar em português ("cliente achou caro") e achar as mensagens pelo sentido, com o contexto |
 | Coach | a própria evolução, o feedback da gestão, treinar respostas difíceis e a biblioteca de boas respostas |
-| Insights | objeções que mais aparecem e quem se sai melhor, alertas que subiram, tempo de resposta; PDF da equipe |
+| Insights | taxa de fechamento e o que aparece mais nas vendas perdidas, motivos de perda, vendas em aberto pela chance, objeções que mais aparecem e quem se sai melhor, alertas que subiram, tempo de resposta; PDF da equipe |
 | Playbooks | ver, editar e testar as regras do setor antes de salvar |
 | Integrações | avisos por e-mail e Telegram, webhooks, tokens de API e WhatsApp oficial (admin) |
 | Configurações | fuso, horário comercial, tempo de resposta esperado, retenção de dados e usuários |
@@ -317,6 +318,7 @@ RADAR_TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:5433/ra
 | WhatsApp ao vivo por QR code (Evolution API), com remoção de conversa só com aprovação da gestão | pronto |
 | Avisos por e-mail e Telegram, webhooks de saída assinados, exportação CSV, workflows N8N e WhatsApp Cloud API oficial (modo espelho) | pronto ([API e integrações](docs/API.md)) |
 | Coach do vendedor ("como eu responderia isso?"), biblioteca de boas respostas, feedback da gestão, insights da equipe, busca em linguagem natural e relatórios em PDF | pronto |
+| Resultado da venda (ganha ou perdida, pelo painel ou pela API), sugerido pelo Radar a partir da conversa, chance de fechar das vendas em aberto e taxa de fechamento nos insights | pronto (v1.1) |
 
 O plano completo, fase por fase, está em [docs/PLANO.md](docs/PLANO.md).
 

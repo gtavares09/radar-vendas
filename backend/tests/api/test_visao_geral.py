@@ -164,6 +164,21 @@ def test_carga_da_demonstracao(db: Session):
     assert max(last) >= now - timedelta(days=15)
     assert min(last) >= now - timedelta(days=80)
 
+    # Vendas antigas já marcadas pelo gestor (com o desfecho do gerador); as da última semana
+    # ficam em aberto, para o Radar sugerir e alguém confirmar.
+    marked = [c for c in conversations if c.outcome is not None]
+    assert {c.outcome.value for c in marked if c.outcome} == {"ganha", "perdida"}
+    assert all(c.outcome_by_label == "Gustavo Gestor" for c in marked)
+    newest = max(last)
+    recent = [
+        c
+        for c in conversations
+        if c.last_message_at and newest - c.last_message_at.replace(tzinfo=UTC) < timedelta(days=3)
+    ]
+    assert recent
+    assert all(c.outcome is None for c in recent)
+    assert all(c.chance in {"alta", "media", "baixa"} for c in conversations if c.outcome is None)
+
     again = CliRunner().invoke(cli, ["seed-demo", "--password", "senha-da-demo-123"])
     assert again.exit_code == 0
     assert "já existe" in again.output

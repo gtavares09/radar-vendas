@@ -103,6 +103,24 @@ GATES: tuple[Gate, ...] = (
         _at_least(0.9),
     ),
     Gate(
+        "resultado_a_mao",
+        "nenhuma sugestão de resultado de venda errada nas conversas escritas à mão",
+        _get("resultado_escrito_a_mao", "fp"),
+        _at_most(0),
+    ),
+    Gate(
+        "resultado_precisao",
+        "precisão da sugestão de resultado de venda ≥ 85%",
+        _get("resultado", "precisao"),
+        _at_least(0.85),
+    ),
+    Gate(
+        "resultado_revocacao",
+        "revocação da sugestão de resultado nas conversas escritas à mão ≥ 75%",
+        _get("resultado_escrito_a_mao", "revocacao"),
+        _at_least(0.75),
+    ),
+    Gate(
         "nota",
         "nota média: bom > médio > problemático",
         _get("nota", "ordem_respeitada"),
@@ -209,6 +227,33 @@ def render_markdown(summary: dict[str, Any], meta: dict[str, Any]) -> str:
             f"- `{item['caso']}`, mensagem {item['mensagem']}: {item['tipo']}"
             for item in masking["vazamentos"][:20]
         ]
+
+    outcome = summary.get("resultado")
+    if outcome:
+        by_hand = summary["resultado_escrito_a_mao"]
+        lines += [
+            "",
+            "## Resultado da venda (sugestão)",
+            "",
+            f"{outcome['com_resultado']} conversas com venda ganha ou perdida; o Radar sugeriu "
+            f'{outcome["sugestoes"]} resultados. Nas sintéticas, parte das vendas "ganhas" do '
+            "gerador termina no link de pagamento, sem prova de que o cliente pagou: a revocação "
+            "ali é menor por desenho.",
+            "",
+            "| Conjunto | Precisão | Revocação | F1 | Acertos | Falsos | Perdidos |",
+            "|---|---|---|---|---|---|---|",
+            _prf_row("todas", outcome),
+            _prf_row("escritas à mão", by_hand),
+            _prf_row("só venda ganha", outcome["por_resultado"]["ganha"]),
+            _prf_row("só venda perdida", outcome["por_resultado"]["perdida"]),
+        ]
+        if outcome["sugestoes_erradas"]:
+            lines += ["", "Sugestões erradas:", ""]
+            lines += [
+                f"- `{item['caso']}` ({item['grupo']}): sugeriu {item['sugerido']}, "
+                f"era {item['esperado'] or 'em aberto'}"
+                for item in outcome["sugestoes_erradas"][:20]
+            ]
 
     score = summary["nota"]
     lines += [

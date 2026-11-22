@@ -82,6 +82,43 @@ export const stageLabel = (value: string | null | undefined) => (value ? (STAGE[
 export const sentimentLabel = (value: string | null | undefined) =>
   value ? (SENTIMENT[value] ?? value) : "—";
 
+const OUTCOME: Record<string, string> = { ganha: "Venda ganha", perdida: "Venda perdida" };
+const CHANCE: Record<string, string> = { alta: "Alta", media: "Média", baixa: "Baixa" };
+
+/** Motivos de perda, na ordem do formulário (iguais aos da API). */
+export const LOSS_REASONS: { value: string; label: string }[] = [
+  { value: "preco", label: "Preço" },
+  { value: "concorrente", label: "Fechou com concorrente" },
+  { value: "sumiu", label: "Cliente sumiu" },
+  { value: "desistiu", label: "Desistiu da compra" },
+  { value: "sem_perfil", label: "Sem perfil ou crédito" },
+  { value: "outro", label: "Outro motivo" },
+];
+
+export const outcomeLabel = (value: string | null | undefined) => (value ? (OUTCOME[value] ?? value) : "Em aberto");
+export const chanceLabel = (value: string | null | undefined) => (value ? (CHANCE[value] ?? value) : "—");
+export const lossReasonLabel = (value: string | null | undefined) =>
+  value ? (LOSS_REASONS.find((r) => r.value === value)?.label ?? value) : "";
+
+/** "R$ 1.150,50". */
+export function formatMoney(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+}
+
+/**
+ * Valor digitado em reais ("1.150,50", "R$ 980", "1150.5"). Vazio é ``null``; inválido é
+ * ``undefined``.
+ */
+export function parseMoney(text: string): number | null | undefined {
+  let clean = text.replace(/r\$/i, "").replace(/\s/g, "");
+  if (!clean) return null;
+  if (clean.includes(",")) clean = clean.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(clean)) clean = clean.replace(/\./g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return undefined;
+  return Number(clean);
+}
+
 /** "1 conversa", "3 conversas". */
 export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;

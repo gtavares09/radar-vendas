@@ -254,6 +254,23 @@ def test_playbook_da_empresa(client: TestClient, make_account: AccountFactory):
     )
     assert tried.status_code == 200
     assert [h["type"] for h in tried.json()["hits"]] == ["promessa_indevida"]
+    assert tried.json()["outcome_hits"] == []
+
+    outcome = client.post(
+        "/api/v1/playbooks/consorcio/test",
+        headers=admin.headers,
+        json={
+            "messages": [
+                {"sender": "cliente", "text": "Pronto, paguei! Segue o comprovante"},
+                {"sender": "vendedor", "text": "Bem-vindo ao grupo!"},
+            ]
+        },
+    )
+    assert outcome.status_code == 200
+    assert [(h["message_index"], h["result"]) for h in outcome.json()["outcome_hits"]] == [
+        (0, "ganha"),
+        (1, "ganha"),
+    ]
 
     chat = "11/03/2025 10:00 - Roberto Lima: Oi\n11/03/2025 10:01 - Carla Mendes: Hoje tem brinde garantido\n"
     conversation_id = _import(client, admin.headers, chat, playbook="minha-loja")

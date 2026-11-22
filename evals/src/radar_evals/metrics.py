@@ -205,6 +205,38 @@ def cost_metrics(results: Sequence[CaseResult]) -> dict[str, Any]:
     }
 
 
+def outcome_metrics(results: Sequence[CaseResult]) -> dict[str, Any]:
+    """Sugestão de resultado da venda contra o desfecho do gerador. Precisão é o que importa:
+    uma sugestão errada faz alguém perder tempo. A revocação fica baixa nas sintéticas porque
+    muita venda "ganha" do gerador termina no link de pagamento, sem prova de que pagou."""
+    ok = _ok(results)
+    tp = sum(1 for r in ok if r.predicted_outcome and r.predicted_outcome == r.expected_outcome)
+    fp = sum(1 for r in ok if r.predicted_outcome and r.predicted_outcome != r.expected_outcome)
+    fn = sum(1 for r in ok if r.expected_outcome and r.predicted_outcome != r.expected_outcome)
+    per_result = {}
+    for kind in ("ganha", "perdida"):
+        k_tp = sum(1 for r in ok if r.predicted_outcome == kind and r.expected_outcome == kind)
+        k_fp = sum(1 for r in ok if r.predicted_outcome == kind and r.expected_outcome != kind)
+        k_fn = sum(1 for r in ok if r.expected_outcome == kind and r.predicted_outcome != kind)
+        per_result[kind] = _prf(k_tp, k_fp, k_fn)
+    return {
+        **_prf(tp, fp, fn),
+        "sugestoes": tp + fp,
+        "com_resultado": sum(1 for r in ok if r.expected_outcome),
+        "por_resultado": per_result,
+        "sugestoes_erradas": [
+            {
+                "caso": r.case_id,
+                "grupo": r.group,
+                "sugerido": r.predicted_outcome,
+                "esperado": r.expected_outcome,
+            }
+            for r in ok
+            if r.predicted_outcome and r.predicted_outcome != r.expected_outcome
+        ],
+    }
+
+
 def summarize(results: Sequence[CaseResult]) -> dict[str, Any]:
     groups = sorted({r.group for r in results})
     return {
@@ -217,5 +249,11 @@ def summarize(results: Sequence[CaseResult]) -> dict[str, Any]:
         "mascara": masking_metrics(results),
         "nota": score_metrics(results),
         "identificacao": identification_metrics(results),
+        "resultado": outcome_metrics(results),
+        # Conversas escritas à mão (desafio, realistas, resultados): o desfecho é certo; nas
+        # sintéticas o "ganha" do gerador às vezes termina no link de pagamento.
+        "resultado_escrito_a_mao": outcome_metrics(
+            [r for r in results if r.group not in ("amostras", "teste")]
+        ),
         "custo": cost_metrics(results),
     }

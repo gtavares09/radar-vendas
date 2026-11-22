@@ -4,7 +4,8 @@
 - ``amostras``: as 10 conversas de ``data/samples/synthetic`` (dois por setor);
 - ``realistas``: conversas escritas à mão no jeito do WhatsApp de verdade, com horário real, fora
   dos padrões do gerador (``realistas.yaml``). ``realistas-validacao`` foi escrito depois do
-  ajuste das regras e nunca serviu para mexer nelas;
+  ajuste das regras e nunca serviu para mexer nelas; ``resultados`` tem o desfecho da venda
+  anotado (ganha, perdida ou em aberto) para medir a sugestão de resultado;
 - ``teste``: conversas do split de teste do gerador (famílias de template que o treino dos
   modelos nunca viu), geradas na hora com semente fixa — a mesma semente dá as mesmas conversas.
 
@@ -113,7 +114,7 @@ def load_realistic() -> tuple[tuple[str, SynthConversation], ...]:
             split=item["grupo"],
             seller_profile="realista",
             customer_profile="realista",
-            outcome="em_andamento",
+            outcome=item.get("resultado") or "em_andamento",
             company="Empresa Exemplo",
             seller_display=seller,
             customer_display=customer,

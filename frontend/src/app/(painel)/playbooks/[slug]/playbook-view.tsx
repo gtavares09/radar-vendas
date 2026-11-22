@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
+import { OutcomeTag } from "@/components/sale-outcome";
 import { Button, ErrorNote, Loading, PageTitle, Panel, SeverityTag } from "@/components/ui";
 import { api, type Schemas, unwrap } from "@/lib/api/client";
 import { can, useMe, usePlaybook } from "@/lib/api/hooks";
@@ -174,7 +175,7 @@ function PlaybookEditor({
           </Button>
           {result ? (
             <div className="mt-4 space-y-3" aria-live="polite">
-              {result.hits.length === 0 ? (
+              {result.hits.length === 0 && !result.outcome_hits?.length ? (
                 <p className="rounded-lg bg-ok-marca/50 px-3 py-2 text-sm">Nenhuma regra disparou.</p>
               ) : (
                 <ul className="space-y-2">
@@ -201,6 +202,26 @@ function PlaybookEditor({
                   ))}
                 </ul>
               )}
+              {result.outcome_hits?.length ? (
+                <ul className="space-y-2">
+                  {result.outcome_hits.map((hit, index) => (
+                    <li key={`r${index}`} className="rounded-lg border border-linha px-3 py-2.5 text-sm">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <OutcomeTag outcome={hit.result} />
+                        <span className="font-bold">{hit.description}</span>
+                        <span className="ml-auto text-xs text-grafite">linha {hit.message_index + 1}</span>
+                      </p>
+                      <p className="mt-1.5 text-tinta-suave">
+                        Trecho:{" "}
+                        <mark className="evidencia" data-severity={hit.result === "ganha" ? "ok" : "info"}>
+                          {hit.evidence}
+                        </mark>{" "}
+                        <span className="text-xs text-grafite">(sugestão de resultado, não alerta)</span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {Object.keys(result.disclosures).length ? (
                 <p className="text-sm text-grafite">
                   Informações obrigatórias encontradas:{" "}

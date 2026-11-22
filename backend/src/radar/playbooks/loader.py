@@ -1,7 +1,8 @@
 """Carregamento de playbooks: arquivos do repositório e playbooks próprios das empresas.
 
 ``herda`` junta o playbook com o pai: as regras do pai entram (menos as de ``desativar`` e as
-que o filho redefine com o mesmo id), divulgações e objeções são unidas pelo id/tipo, e o resto
+que o filho redefine com o mesmo id), divulgações, sinais de resultado e objeções são unidos pelo
+id/tipo (``desativar`` também vale para divulgações e sinais herdados), e o resto
 (critérios da nota, teto, limites) vale o do filho quando ele define.
 """
 
@@ -71,6 +72,8 @@ def _merge(parent: Playbook, child: Playbook) -> Playbook:
     # `desativar` vale para regras e para divulgações herdadas.
     disclosures = {d.id: d for d in parent.divulgacoes_obrigatorias if d.id not in disabled}
     disclosures.update({d.id: d for d in child.divulgacoes_obrigatorias})
+    signals = {o.id: o for o in parent.sinais_resultado if o.id not in disabled}
+    signals.update({o.id: o for o in child.sinais_resultado})
     objections = {o.tipo: o for o in parent.objecoes}
     objections.update({o.tipo: o for o in child.objecoes})
     explicit = child.model_fields_set
@@ -78,6 +81,7 @@ def _merge(parent: Playbook, child: Playbook) -> Playbook:
         update={
             "regras": rules + list(child.regras),
             "divulgacoes_obrigatorias": list(disclosures.values()),
+            "sinais_resultado": list(signals.values()),
             "objecoes": list(objections.values()),
             "boas_praticas": list(dict.fromkeys([*parent.boas_praticas, *child.boas_praticas])),
             "criterios_nota": child.criterios_nota

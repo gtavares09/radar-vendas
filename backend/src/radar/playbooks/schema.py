@@ -7,6 +7,7 @@ programador. Os padrões são expressões regulares comparadas sem diferenciar m
 from __future__ import annotations
 
 import re
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -15,6 +16,7 @@ from radar.taxonomy import (
     DEFAULT_SEVERITY,
     OBJECTION_TYPES,
     SELLER_LABELS,
+    SaleResult,
     SenderRole,
     Severity,
 )
@@ -92,6 +94,32 @@ class Disclosure(BaseModel):
         return self
 
 
+class OutcomeSignal(BaseModel):
+    """Frase que mostra que a venda fechou ou foi perdida (vira sugestão, nunca resultado)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(pattern=_SLUG)
+    resultado: SaleResult
+    descricao: str
+    #: Quem escreve a frase: ``cliente``, ``vendedor`` ou ``qualquer``.
+    quem: Literal["cliente", "vendedor", "qualquer"] = "qualquer"
+    padroes: list[str] = Field(default_factory=list)
+    termos: list[str] = Field(default_factory=list)
+    excecoes: list[str] = Field(default_factory=list)
+    considera_negacao: bool = True
+
+    @model_validator(mode="after")
+    def _patterns(self) -> OutcomeSignal:
+        if not self.padroes and not self.termos:
+            raise ValueError(f"o sinal de resultado '{self.id}' precisa de padroes ou termos")
+        _check_patterns(self.id, self.padroes + self.excecoes)
+        return self
+
+    def matches_sender(self, sender: SenderRole) -> bool:
+        return self.quem == "qualquer" or self.quem == sender.value
+
+
 class ObjectionGuide(BaseModel):
     """Como responder bem a uma objeção (usado pelo coach e pela sugestão de resposta)."""
 
@@ -141,6 +169,8 @@ class Playbook(BaseModel):
     #: Ids de regras herdadas que este playbook desliga.
     desativar: list[str] = Field(default_factory=list)
     divulgacoes_obrigatorias: list[Disclosure] = Field(default_factory=list)
+    #: Frases que indicam venda fechada ou perdida (o Radar sugere; alguém confirma).
+    sinais_resultado: list[OutcomeSignal] = Field(default_factory=list)
     objecoes: list[ObjectionGuide] = Field(default_factory=list)
     boas_praticas: list[str] = Field(default_factory=list)
     criterios_nota: ScoreWeights = Field(default_factory=ScoreWeights)
@@ -165,6 +195,10 @@ class Playbook(BaseModel):
         repeated = sorted({i for i in ids if ids.count(i) > 1})
         if repeated:
             raise ValueError(f"ids de regra repetidos: {repeated}")
+        signals = [signal.id for signal in self.sinais_resultado]
+        repeated = sorted({i for i in signals if signals.count(i) > 1})
+        if repeated:
+            raise ValueError(f"ids de sinal de resultado repetidos: {repeated}")
         return self
 
     def severity_of(self, alert_type: str) -> Severity:

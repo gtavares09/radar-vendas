@@ -3,7 +3,7 @@
 
 id: consorcio
 nome: Consórcio
-versao: 2
+versao: 3
 herda: generico
 # Fidelidade, troca e frete são do varejo: não valem para este setor.
 desativar: [condicoes-de-compra]
@@ -81,6 +81,16 @@ divulgacoes_obrigatorias:
   - id: regras-desistencia
     descricao: Explicar as regras de desistência e restituição
     padroes: ["desist", "restitui", "cancelament"]
+
+sinais_resultado:
+  - id: adesao-confirmada
+    resultado: ganha
+    descricao: Adesão ao grupo confirmada
+    padroes:
+      - "bem[- ]?vind[oa] ao (grupo|consorcio)"
+      - "(cota|adesao) (foi )?(confirmad|ativad|contratad|feita|aprovad)\\w*"
+      - "(primeira parcela|boleto da adesao|parcela de adesao) (foi )?(pag[oa]|compensad)\\w*"
+    excecoes: ["\\?", "\\bse\\b", "assim que", "quando"]
 
 objecoes:
   - tipo: objecao_prazo

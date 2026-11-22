@@ -3,7 +3,7 @@
 
 id: imobiliaria
 nome: Imobiliária
-versao: 2
+versao: 3
 herda: generico
 # Fidelidade, troca e frete são do varejo: não valem para este setor.
 desativar: [condicoes-de-compra]
@@ -51,6 +51,22 @@ divulgacoes_obrigatorias:
   - id: aprovacao-banco
     descricao: Explicar que o financiamento depende da análise do banco
     padroes: ["analise de credito", "depende d[ao] (analise do )?banco", "quem decide e o banco"]
+
+sinais_resultado:
+  - id: proposta-aceita
+    resultado: ganha
+    descricao: Proposta aceita, sinal pago ou escritura assinada
+    padroes:
+      - "proposta (foi )?(aceita|aprovada)"
+      - "escritura (foi )?(assinada|lavrada)"
+      - "(sinal|entrada) (foi )?(pag[oa]|depositad)\\w*"
+    excecoes: ["\\?", "\\bse\\b", "assim que", "quando"]
+  - id: comprou-outro-imovel
+    resultado: perdida
+    quem: cliente
+    descricao: O cliente fechou outro imóvel
+    padroes:
+      - "(alugamos|compramos|fechamos|alugei|comprei|fechei) (outro|outra|um outro|uma outra) (imovel|apartamento|ap|casa)"
 
 boas_praticas:
   - Mostrar a matrícula atualizada e as certidões antes da proposta.

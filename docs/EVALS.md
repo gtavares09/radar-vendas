@@ -7,7 +7,7 @@ identificação de vendedor e cliente → máscara → regras, classificador, m�
 nota — pelo mesmo código do worker, só que em memória (`radar.offline`).
 
 ```bash
-uv run radar-evals run                         # suíte ci: 54 conversas, sem rede, ~1 s
+uv run radar-evals run                         # suíte ci: 66 conversas, sem rede, ~1 s
 uv run radar-evals run --suite completa        # + 100 conversas do split de teste
 uv run radar-evals run --llm cloud --judge     # com LLM (chaves no .env) e LLM como juiz
 uv run radar-evals run --check                 # código 1 se alguma trava de qualidade falhar
@@ -25,6 +25,8 @@ repositório são [`ci.md`](../evals/reports/ci.md) (como a CI roda) e
 | `amostras` | 10 (`data/samples/synthetic`) | uma conversa com vendedor problemático e uma com vendedor bom em cada setor |
 | `realistas` | 16, escritas à mão | o jeito de quem escreve no WhatsApp (abreviação, gíria, sem acento), com horário de verdade: promessa com gíria ("é tiro e queda"), taxa minimizada, cliente esperando resposta, vendedor que só diz "oi" três dias depois. Usadas para ajustar as regras da v1.1 |
 | `realistas-validacao` | 8, escritas à mão depois do ajuste | o mesmo tipo de conversa, **nunca usado para mexer em regra**: é o número honesto de como as regras generalizam |
+| `resultados` | 8, escritas à mão | o desfecho da venda anotado (pagou e mandou o comprovante, fechou com outra imobiliária, desistiu, avaliação agendada, "vou pensar", troca de plano, "faço o pix amanhã"). Usadas para ajustar os sinais de resultado |
+| `resultados-validacao` | 4, escritas depois do ajuste | o mesmo, **nunca usado para mexer nos sinais** |
 | `teste` | 100 por padrão (suíte `completa`) | split de teste do gerador sintético: famílias de template que o treino dos modelos nunca viu, semente fixa |
 
 As conversas realistas ficam em
@@ -47,6 +49,10 @@ pessoais com posição, perfil do vendedor), porque ela nasce junto com o texto
 - **Nota**: média por perfil de vendedor; a do bom tem de ser maior que a do médio, que tem de ser
   maior que a do problemático.
 - **Identificação**: em quantas conversas o Radar acertou quem é o vendedor sem ajuda.
+- **Resultado da venda**: a sugestão do Radar (venda ganha ou perdida) contra o desfecho anotado,
+  em todas as conversas e só nas escritas à mão. Nas sintéticas, parte das vendas "ganhas" do
+  gerador termina no link de pagamento, sem prova de que o cliente pagou; ali a revocação é menor
+  por desenho, e a precisão é o que importa (uma sugestão errada faz alguém perder tempo).
 - **Tempo e custo**: tempo por conversa (mediana, p95, máximo) e por etapa; provedor de LLM usado,
   tokens de entrada e saída e respostas do cache.
 - **LLM como juiz** (`--judge`): um segundo LLM dá nota de 1 a 5 para fidelidade do resumo,
@@ -71,6 +77,9 @@ relatório no resumo da execução e falha se alguma trava não passar:
 | revocação dos alertas críticos | ≥ 60% |
 | F1 dos alertas por conversa | ≥ 0,75 |
 | precisão dos alertas por conversa | ≥ 90% |
+| sugestões de resultado erradas nas conversas escritas à mão | 0 |
+| precisão da sugestão de resultado (todas) | ≥ 85% |
+| revocação da sugestão de resultado nas conversas escritas à mão | ≥ 75% |
 | nota: bom > médio > problemático | sempre |
 
 Os limites são os valores medidos na versão 1.0 menos uma folga pequena. Subir um limite é bem-vindo
@@ -127,6 +136,27 @@ regras garantem o mínimo auditável e a nota quando o LLM falta.
 O relatório [`ci-llm.md`](../evals/reports/ci-llm.md) ainda é o da 1.0 (o prompt mudou na 1.1);
 os números com LLM da tabela acima foram medidos com Groq e Gemini sem o juiz. Para atualizar:
 `uv run radar-evals run --llm cloud --judge --name ci-llm`.
+
+## Resultado da venda
+
+A sugestão de resultado ([D70–D72](DECISOES.md)) foi medida sem LLM e sem modelos, na suíte `ci`:
+
+| Conjunto | Precisão | Revocação |
+|---|---|---|
+| escritas à mão (desafio, realistas, resultados) | **100%** (7 de 7) | **87,5%** (7 de 8) |
+| `resultados-validacao` (escritas depois do ajuste) | 100% (2 de 2) | 67% (2 de 3) |
+| todas, com as sintéticas | 90% (9 de 10) | 69% (9 de 13) |
+| só venda perdida | 100% | 100% |
+| só venda ganha | 80% | 50% |
+
+O erro nas sintéticas é "parabéns pela decisão" numa venda que o gerador deixa "em andamento"
+(o cliente não agradeceu depois); o que a validação perdeu foi "Agendado!" sozinho, sem dizer o
+quê. Duas regras mudaram por causa do grupo `resultados`: "acabou fechando com outra" passou a
+contar como venda perdida e "não quero mais o de 50, prefiro o de 80" deixou de contar.
+
+A chance de fechar (alta, média, baixa) não tem medida aqui de propósito: os desfechos do gerador
+saem do mesmo roteiro que gera os sinais, e medir a chance neles mediria o próprio gerador
+([D71](DECISOES.md)). A medida honesta vem dos resultados que as empresas marcarem.
 
 ## Limitações
 

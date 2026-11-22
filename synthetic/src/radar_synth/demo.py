@@ -212,6 +212,9 @@ def write_demo(out: Path, seed: int = 7) -> int:
         "playbook": SECTOR,
         "equipe": [member.name for member in TEAM],
         "conversas": len(conversations),
+        # Como cada venda terminou no gerador: a demonstração marca as mais antigas, como um
+        # gestor faria, e deixa as da última semana para o Radar sugerir.
+        "desfechos": {c.id: c.outcome for c in conversations},
         "gerado_com": f"radar-synth demo --seed {seed}",
     }
     (out / MANIFEST).write_text(

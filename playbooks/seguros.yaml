@@ -3,7 +3,7 @@
 
 id: seguros
 nome: Seguros
-versao: 2
+versao: 3
 herda: generico
 # Fidelidade, troca e frete são do varejo: não valem para este setor.
 desativar: [condicoes-de-compra]
@@ -50,6 +50,16 @@ divulgacoes_obrigatorias:
   - id: condicoes-gerais
     descricao: Enviar ou citar as condições gerais da apólice
     padroes: ["condicoes gerais", "apolice"]
+
+sinais_resultado:
+  - id: apolice-emitida
+    resultado: ganha
+    descricao: Apólice emitida ou seguro contratado
+    padroes:
+      - "apolice (foi )?(emitida|gerada|ativad)\\w*"
+      - "seguro (foi )?(contratado|ativado|efetivado)"
+      - "proposta (foi )?(aceita|aprovada) (pela|na) seguradora"
+    excecoes: ["\\?", "\\bse\\b", "assim que", "quando"]
 
 objecoes:
   - tipo: objecao_preco

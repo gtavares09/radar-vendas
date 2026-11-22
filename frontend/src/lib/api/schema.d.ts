@@ -457,6 +457,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/{conversation_id}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Marcar o resultado
+         * @description Marca a venda como ganha ou perdida (também para confirmar a sugestão do Radar).
+         *
+         *     Vale para o painel e para CRMs: quem marca fica registrado na auditoria e os webhooks que
+         *     assinam `venda.resultado` recebem o aviso. Marcar de novo substitui o resultado anterior.
+         */
+        put: operations["put_outcome_api_v1_conversations__conversation_id__outcome_put"];
+        post?: never;
+        /**
+         * Reabrir a venda
+         * @description Tira o resultado: a venda volta a ficar em aberto.
+         */
+        delete: operations["delete_outcome_api_v1_conversations__conversation_id__outcome_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{conversation_id}/outcome-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Recusar a sugestão de resultado
+         * @description A sugestão do Radar está errada: ela não volta para a mesma mensagem.
+         */
+        delete: operations["reject_suggestion_api_v1_conversations__conversation_id__outcome_suggestion_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/{conversation_id}/removal-request": {
         parameters: {
             query?: never;
@@ -1369,6 +1416,7 @@ export interface components {
         AnalysisOut: {
             /** Alerts */
             alerts: components["schemas"]["AlertOut"][];
+            chance?: components["schemas"]["ChanceOut"] | null;
             /**
              * Conversation Id
              * Format: uuid
@@ -1404,6 +1452,7 @@ export interface components {
             objections: {
                 [key: string]: unknown;
             }[];
+            outcome_suggestion?: components["schemas"]["OutcomeSuggestionOut"] | null;
             /** Playbook */
             playbook: string;
             /** Playbook Version */
@@ -1626,6 +1675,28 @@ export interface components {
             /** Situation */
             situation: string;
         };
+        /**
+         * ChanceLevel
+         * @description Chance de fechar estimada para uma venda em aberto (não é probabilidade calibrada).
+         * @enum {string}
+         */
+        ChanceLevel: "alta" | "media" | "baixa";
+        /** ChanceOut */
+        ChanceOut: {
+            /** Level */
+            level: string;
+            /** Points */
+            points: number;
+            /** Reasons */
+            reasons: components["schemas"]["ChanceReasonOut"][];
+        };
+        /** ChanceReasonOut */
+        ChanceReasonOut: {
+            /** Effect */
+            effect: number;
+            /** Text */
+            text: string;
+        };
         /** ChangePasswordIn */
         ChangePasswordIn: {
             /** Current Password */
@@ -1747,6 +1818,7 @@ export interface components {
             analyzed_at?: string | null;
             /** Audio Count */
             audio_count: number;
+            chance?: components["schemas"]["ChanceLevel"] | null;
             /**
              * Created At
              * Format: date-time
@@ -1778,6 +1850,25 @@ export interface components {
              * @default 0
              */
             open_alerts?: number;
+            outcome?: components["schemas"]["SaleResult"] | null;
+            /** Outcome At */
+            outcome_at?: string | null;
+            /**
+             * Outcome By Label
+             * @default
+             */
+            outcome_by_label?: string;
+            /**
+             * Outcome Note
+             * @default
+             */
+            outcome_note?: string;
+            outcome_reason?: components["schemas"]["LossReason"] | null;
+            /** Outcome Source */
+            outcome_source?: string | null;
+            outcome_suggestion?: components["schemas"]["SaleResult"] | null;
+            /** Outcome Value */
+            outcome_value?: number | null;
             /** Participants */
             participants: components["schemas"]["ParticipantOut"][];
             pending_removal?: components["schemas"]["RemovalRequestOut"] | null;
@@ -1842,6 +1933,7 @@ export interface components {
             analyzed_at?: string | null;
             /** Audio Count */
             audio_count: number;
+            chance?: components["schemas"]["ChanceLevel"] | null;
             /**
              * Created At
              * Format: date-time
@@ -1869,6 +1961,25 @@ export interface components {
              * @default 0
              */
             open_alerts?: number;
+            outcome?: components["schemas"]["SaleResult"] | null;
+            /** Outcome At */
+            outcome_at?: string | null;
+            /**
+             * Outcome By Label
+             * @default
+             */
+            outcome_by_label?: string;
+            /**
+             * Outcome Note
+             * @default
+             */
+            outcome_note?: string;
+            outcome_reason?: components["schemas"]["LossReason"] | null;
+            /** Outcome Source */
+            outcome_source?: string | null;
+            outcome_suggestion?: components["schemas"]["SaleResult"] | null;
+            /** Outcome Value */
+            outcome_value?: number | null;
             /** Playbook */
             playbook: string;
             /** Role Confidence */
@@ -2005,6 +2116,21 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** FunnelStageOut */
+        FunnelStageOut: {
+            /** Alta */
+            alta: number;
+            /** Baixa */
+            baixa: number;
+            /** Label */
+            label: string;
+            /** Media */
+            media: number;
+            /** Open */
+            open: number;
+            /** Stage */
+            stage: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2098,6 +2224,39 @@ export interface components {
              */
             token_type?: string;
             user: components["schemas"]["MeOut"];
+        };
+        /**
+         * LossReason
+         * @description Por que a venda foi perdida (opcional, escolhido por quem marca).
+         * @enum {string}
+         */
+        LossReason: "preco" | "concorrente" | "sumiu" | "desistiu" | "sem_perfil" | "outro";
+        /** LossReasonOut */
+        LossReasonOut: {
+            /** Count */
+            count: number;
+            /** Label */
+            label: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * LostVsWonOut
+         * @description Alerta ou objeção que aparece bem mais nas vendas perdidas que nas ganhas.
+         */
+        LostVsWonOut: {
+            /** Label */
+            label: string;
+            /** Lost */
+            lost: number;
+            /** Lost Pct */
+            lost_pct: number;
+            /** Type */
+            type: string;
+            /** Won */
+            won: number;
+            /** Won Pct */
+            won_pct: number;
         };
         /** MeOut */
         MeOut: {
@@ -2316,6 +2475,60 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** OutcomeHitOut */
+        OutcomeHitOut: {
+            /** Description */
+            description: string;
+            /** Evidence */
+            evidence: string;
+            /** Message Index */
+            message_index: number;
+            /** Result */
+            result: string;
+            /** Signal Id */
+            signal_id: string;
+        };
+        /** OutcomeIn */
+        OutcomeIn: {
+            /**
+             * Closed At
+             * @description Quando fechou ou foi perdida. Sem fuso, vale o da empresa; sem data, agora.
+             */
+            closed_at?: string | null;
+            /**
+             * From Suggestion
+             * @description Confirmação da sugestão do Radar: sem `closed_at`, vale a hora da mensagem que embasou a sugestão.
+             * @default false
+             */
+            from_suggestion?: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** @description Motivo da perda (opcional). */
+            reason?: components["schemas"]["LossReason"] | null;
+            /** @description `ganha` ou `perdida`. */
+            result: components["schemas"]["SaleResult"];
+            /**
+             * Value
+             * @description Valor da venda em reais (opcional).
+             */
+            value?: number | null;
+        };
+        /** OutcomeSuggestionOut */
+        OutcomeSuggestionOut: {
+            /** Evidence */
+            evidence: string;
+            /** Message Id */
+            message_id: string | null;
+            /** Message Index */
+            message_index: number | null;
+            /** Result */
+            result: string;
+            /** Source */
+            source: string;
+        };
         /** OverviewOut */
         OverviewOut: {
             /** Alert Types */
@@ -2494,6 +2707,11 @@ export interface components {
             };
             /** Hits */
             hits: components["schemas"]["RuleHitOut"][];
+            /**
+             * Outcome Hits
+             * @default []
+             */
+            outcome_hits?: components["schemas"]["OutcomeHitOut"][];
         };
         /** RemovalDecisionIn */
         RemovalDecisionIn: {
@@ -2634,6 +2852,39 @@ export interface components {
             /** Type */
             type: string;
         };
+        /**
+         * SaleResult
+         * @description Resultado de venda gravado numa conversa (sem resultado = venda em aberto).
+         * @enum {string}
+         */
+        SaleResult: "ganha" | "perdida";
+        /** SalesInsightsOut */
+        SalesInsightsOut: {
+            /** Funnel */
+            funnel: components["schemas"]["FunnelStageOut"][];
+            /** Loss Reasons */
+            loss_reasons: components["schemas"]["LossReasonOut"][];
+            /** Lost */
+            lost: number;
+            /** Lost Vs Won */
+            lost_vs_won: components["schemas"]["LostVsWonOut"][];
+            /** Open */
+            open: number;
+            /** Open High */
+            open_high: number;
+            /** Pending Suggestions */
+            pending_suggestions: number;
+            /** Previous Win Rate */
+            previous_win_rate: number | null;
+            /** Sellers */
+            sellers: components["schemas"]["SellerSalesRowOut"][];
+            /** Win Rate */
+            win_rate: number | null;
+            /** Won */
+            won: number;
+            /** Won Value */
+            won_value: number | null;
+        };
         /** SearchHitOut */
         SearchHitOut: {
             /** After */
@@ -2750,9 +3001,43 @@ export interface components {
             objections: components["schemas"]["ObjectionStatsOut"][];
             /** Recent */
             recent: components["schemas"]["ConversationOut"][];
+            sales: components["schemas"]["SellerSalesOut"];
             seller: components["schemas"]["SellerBrief"];
             /** Weekly */
             weekly: components["schemas"]["WeekOut"][];
+        };
+        /** SellerSalesOut */
+        SellerSalesOut: {
+            /** Lost */
+            lost: number;
+            /** Open High */
+            open_high: number;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Won */
+            won: number;
+            /** Won Value */
+            won_value: number | null;
+        };
+        /** SellerSalesRowOut */
+        SellerSalesRowOut: {
+            /** Lost */
+            lost: number;
+            /** Name */
+            name: string;
+            /** Open High */
+            open_high: number;
+            /**
+             * Seller Id
+             * Format: uuid
+             */
+            seller_id: string;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Won */
+            won: number;
+            /** Won Value */
+            won_value: number | null;
         };
         /** SellerSummaryOut */
         SellerSummaryOut: {
@@ -2882,6 +3167,7 @@ export interface components {
              * Format: date
              */
             reference_date: string;
+            sales: components["schemas"]["SalesInsightsOut"];
             /** Sellers */
             sellers: components["schemas"]["SellerHabitsOut"][];
             /** Team Median Reply Minutes */
@@ -3918,6 +4204,14 @@ export interface operations {
                 date_to?: string | null;
                 /** @description Só conversas em que a identificação do vendedor não é certa */
                 needs_review?: boolean | null;
+                /** @description Resultado da venda (`aberta`: ainda sem resultado) */
+                outcome?: ("ganha" | "perdida" | "aberta") | null;
+                /** @description Chance de fechar (só vendas em aberto) */
+                chance?: components["schemas"]["ChanceLevel"] | null;
+                /** @description Só conversas com resultado sugerido pelo Radar esperando confirmação */
+                suggested?: boolean | null;
+                /** @description Id da conversa no seu sistema */
+                external_id?: string | null;
                 /** @description Itens por página */
                 limit?: number;
                 /** @description Itens a pular */
@@ -4130,6 +4424,103 @@ export interface operations {
                 };
                 content: {
                     "audio/ogg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_outcome_api_v1_conversations__conversation_id__outcome_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_outcome_api_v1_conversations__conversation_id__outcome_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_suggestion_api_v1_conversations__conversation_id__outcome_suggestion_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"];
                 };
             };
             /** @description Validation Error */

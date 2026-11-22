@@ -2,8 +2,10 @@
 
 import { Download, FileArchive, Hourglass, Upload, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type DragEvent, useRef, useState } from "react";
 
+import { ChanceTag, OutcomeTag } from "@/components/sale-outcome";
 import {
   Button,
   DownloadLink,
@@ -16,7 +18,14 @@ import {
   SelectField,
   SeverityTag,
 } from "@/components/ui";
-import { can, useConversations, useMe, usePlaybooks, useRemovalRequests } from "@/lib/api/hooks";
+import {
+  can,
+  type ConversationFilters,
+  useConversations,
+  useMe,
+  usePlaybooks,
+  useRemovalRequests,
+} from "@/lib/api/hooks";
 import { formatDateTime, plural } from "@/lib/format";
 
 const STATUS: Record<string, string> = {
@@ -28,6 +37,16 @@ const STATUS: Record<string, string> = {
 };
 const PAGE = 30;
 const ACCEPTED = /\.(zip|txt)$/i;
+
+/** Filtro "Venda" da lista: o valor vai na URL (`?venda=`), para os insights apontarem para cá. */
+const SALE_FILTERS: { value: string; label: string; query: ConversationFilters }[] = [
+  { value: "", label: "Todas", query: {} },
+  { value: "confirmar", label: "Resultado para confirmar", query: { suggested: true } },
+  { value: "alta", label: "Em aberto, chance alta", query: { chance: "alta" } },
+  { value: "aberta", label: "Em aberto", query: { outcome: "aberta" } },
+  { value: "ganha", label: "Ganhas", query: { outcome: "ganha" } },
+  { value: "perdida", label: "Perdidas", query: { outcome: "perdida" } },
+];
 
 type ImportResult = { filename: string; status: string; error: string; duplicate?: boolean };
 
@@ -207,10 +226,37 @@ function PendingRemovals() {
   );
 }
 
+function SaleCell({ conversation }: { conversation: { outcome?: string | null; outcome_suggestion?: string | null; chance?: string | null } }) {
+  if (conversation.outcome) return <OutcomeTag outcome={conversation.outcome} />;
+  if (conversation.outcome_suggestion) {
+    return (
+      <span
+        title="O Radar acha que a venda terminou: abra a conversa para confirmar"
+        className="rounded-full border border-dashed border-linha-forte px-2 py-0.5 text-xs font-medium whitespace-nowrap text-tinta-suave"
+      >
+        {conversation.outcome_suggestion === "ganha" ? "Fechou?" : "Perdeu?"}
+      </span>
+    );
+  }
+  return conversation.chance ? <ChanceTag level={conversation.chance} /> : <span className="text-grafite">—</span>;
+}
+
 export function ConversationsView() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const [limit, setLimit] = useState(PAGE);
   const { data: me } = useMe();
-  const { data, error, mutate } = useConversations({ limit });
+  const sale = SALE_FILTERS.find((f) => f.value === (params.get("venda") ?? "")) ?? SALE_FILTERS[0];
+  const { data, error, mutate } = useConversations({ ...sale.query, limit });
+
+  function setSale(value: string) {
+    const next = new URLSearchParams(params.toString());
+    if (value) next.set("venda", value);
+    else next.delete("venda");
+    setLimit(PAGE);
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  }
   // Quem só lê (auditoria) não vê o envio: a API recusaria de qualquer jeito.
   const canImport = can(me, "importar");
 
@@ -227,7 +273,24 @@ export function ConversationsView() {
       {canImport ? <ImportForm onDone={() => void mutate()} /> : null}
       {error ? <ErrorNote error={error} /> : null}
       {!data && !error ? <Loading /> : null}
-      {data && data.items.length === 0 ? (
+      {data && (data.items.length > 0 || sale.value) ? (
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <SelectField label="Venda" value={sale.value} onChange={(e) => setSale(e.target.value)}>
+            {SALE_FILTERS.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </SelectField>
+          <p className="text-sm text-grafite">
+            {plural(data.total, "conversa", "conversas")}, as mais recentes primeiro.
+          </p>
+        </div>
+      ) : null}
+      {data && data.items.length === 0 && sale.value ? (
+        <Empty title="Nenhuma conversa com este filtro">Escolha outro filtro de venda.</Empty>
+      ) : null}
+      {data && data.items.length === 0 && !sale.value ? (
         <Empty title="Nenhuma conversa ainda">
           {canImport
             ? "Importe um export do WhatsApp acima para começar."
@@ -236,11 +299,8 @@ export function ConversationsView() {
       ) : null}
       {data && data.items.length > 0 ? (
         <>
-          <p className="mb-3 text-sm text-grafite">
-            {plural(data.total, "conversa", "conversas")}, as mais recentes primeiro.
-          </p>
           <Panel className="overflow-x-auto">
-            <table className="w-full min-w-[46rem] text-left text-sm">
+            <table className="w-full min-w-[52rem] text-left text-sm">
               <thead className="border-b border-linha text-xs text-grafite">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Cliente</th>
@@ -248,6 +308,7 @@ export function ConversationsView() {
                   <th className="px-4 py-2.5 font-medium">Última mensagem</th>
                   <th className="px-4 py-2.5 text-right font-medium">Mensagens</th>
                   <th className="px-4 py-2.5 font-medium">Risco</th>
+                  <th className="px-4 py-2.5 font-medium">Venda</th>
                   <th className="px-4 py-2.5 text-right font-medium">Nota</th>
                 </tr>
               </thead>
@@ -287,6 +348,9 @@ export function ConversationsView() {
                       ) : (
                         <span className="text-grafite">Sem alertas</span>
                       )}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <SaleCell conversation={conversation} />
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <ScoreBadge score={conversation.score} />

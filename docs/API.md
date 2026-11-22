@@ -42,11 +42,14 @@ Cada resposta traz só dados da empresa dona do token; o id de outra empresa res
 |---|---|
 | Enviar um export do WhatsApp (um ou vários) | `POST /api/v1/imports` (multipart, campo `files`) |
 | Enviar uma conversa em JSON | `POST /api/v1/conversations` |
-| Listar conversas | `GET /api/v1/conversations` |
+| Listar conversas | `GET /api/v1/conversations` (filtros: `seller_id`, `status`, `outcome`, `chance`, `suggested`, `external_id`…) |
 | Ler uma conversa (mascarada) | `GET /api/v1/conversations/{id}` |
 | Análise: nota, critérios, resumo, sugestão, alertas | `GET /api/v1/conversations/{id}/analysis` |
 | Fila de alertas | `GET /api/v1/alerts` (filtros: `severity`, `status`, `type`, `seller_id`, `open_only`) |
 | Revisar um alerta | `PATCH /api/v1/alerts/{id}` |
+| Marcar a venda como ganha ou perdida | `PUT /api/v1/conversations/{id}/outcome` |
+| Reabrir a venda / recusar a sugestão do Radar | `DELETE /api/v1/conversations/{id}/outcome`, `DELETE /api/v1/conversations/{id}/outcome-suggestion` |
+| Insights da equipe (vendas, objeções, alertas) | `GET /api/v1/insights/team` |
 | Visão geral e desempenho por vendedor | `GET /api/v1/overview`, `GET /api/v1/sellers/{id}/performance` |
 | Exportar CSV | `GET /api/v1/reports/alerts.csv`, `GET /api/v1/reports/conversations.csv` |
 | Direitos do titular (LGPD) | `POST /api/v1/privacy/subjects/search\|export\|delete` |
@@ -72,6 +75,27 @@ curl -X POST http://localhost:3000/api/v1/conversations \
 Reenviar com o mesmo `external_id` acrescenta só as mensagens novas (o `external_id` de cada
 mensagem evita duplicata). Horário sem fuso vale o fuso da empresa.
 
+### Resultado da venda (CRM → Radar)
+
+Quando o negócio fecha ou é perdido no CRM, avise o Radar. Ache a conversa pelo `external_id`
+que você usou ao enviá-la e marque o resultado (o token precisa dos escopos `read` e `ingest`):
+
+```bash
+ID=$(curl -s -H "Authorization: Bearer $RADAR_TOKEN" \
+  "http://localhost:3000/api/v1/conversations?external_id=crm-4512" | jq -r '.items[0].id')
+
+curl -X PUT "http://localhost:3000/api/v1/conversations/$ID/outcome" \
+  -H "Authorization: Bearer $RADAR_TOKEN" -H "Content-Type: application/json" \
+  -d '{"result": "perdida", "reason": "concorrente", "value": 80000, "closed_at": "2025-03-14T16:00:00"}'
+```
+
+`result` é `ganha` ou `perdida`; `reason` (só na perdida) é `preco`, `concorrente`, `sumiu`,
+`desistiu`, `sem_perfil` ou `outro`; `value` é em reais; sem `closed_at`, vale a hora do envio.
+Marcar de novo substitui o resultado, e `DELETE …/outcome` volta a venda para "em aberto". Na
+conversa, `outcome_suggestion` traz o resultado que o Radar acha que aconteceu (ainda não
+confirmado) e `chance` a chance de fechar da venda em aberto (`alta`, `media`, `baixa`); os
+motivos e o trecho da sugestão estão em `GET …/analysis` (`chance`, `outcome_suggestion`).
+
 ### Exportar para planilha
 
 ```bash
@@ -92,6 +116,7 @@ assinatura aparece uma vez; dá para gerar outro a qualquer momento.
 |---|---|
 | `alerta.criado` | um alerta novo apareceu numa conversa (reanalisar não repete os que já existiam) |
 | `analise.concluida` | uma conversa foi analisada ou reanalisada |
+| `venda.resultado` | alguém marcou a venda como ganha ou perdida, ou reabriu a venda (`dados.venda`: `resultado`, `quando`, `valor`, `motivo`, `origem`, `marcado_por`) |
 | `ping` | botão "Testar" |
 
 Cada evento é um `POST` em JSON com estes cabeçalhos:
@@ -122,6 +147,7 @@ Exemplo de corpo (`alerta.criado`):
       "id": "…", "cliente": "Cliente 7F3A", "vendedor": {"id": "…", "nome": "Carla Mendes"},
       "origem": "whatsapp_export", "playbook": "consorcio", "nota": 35,
       "alertas_abertos": 3, "severidade_maxima": "critico",
+      "resultado": null, "chance": "media",
       "url": "http://localhost:3000/conversas/…"
     }
   }

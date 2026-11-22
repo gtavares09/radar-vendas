@@ -10,11 +10,14 @@ from pydantic import BaseModel, Field
 
 from radar.api.schemas.common import ApiModel
 from radar.taxonomy import (
+    ChanceLevel,
     ConversationStatus,
     ImportSource,
     ImportStatus,
+    LossReason,
     MessageKind,
     RemovalStatus,
+    SaleResult,
     SenderRole,
     TranscriptionStatus,
 )
@@ -66,6 +69,22 @@ class ConversationOut(ApiModel):
     max_severity: str | None = None
     open_alerts: int = 0
     analyzed_at: datetime | None = None
+    #: Resultado da venda (``None``: em aberto).
+    outcome: SaleResult | None = None
+    outcome_at: datetime | None = None
+    #: Valor da venda em reais (opcional).
+    outcome_value: float | None = None
+    #: Motivo da perda (só em venda perdida).
+    outcome_reason: LossReason | None = None
+    outcome_note: str = ""
+    #: ``painel`` | ``api`` | ``sugestao`` (sugestão do Radar confirmada).
+    outcome_source: str | None = None
+    #: Quem marcou o resultado.
+    outcome_by_label: str = ""
+    #: O que a análise acha que aconteceu e ainda espera confirmação (``ganha`` | ``perdida``).
+    outcome_suggestion: SaleResult | None = None
+    #: Chance de fechar estimada para a venda em aberto.
+    chance: ChanceLevel | None = None
 
 
 class ParticipantOut(BaseModel):
@@ -162,6 +181,24 @@ class ConversationIn(BaseModel):
     customer_phone: str | None = Field(default=None, max_length=40)
     playbook: str | None = Field(default=None, max_length=80)
     messages: list[MessageIn] = Field(min_length=1, max_length=5000)
+
+
+class OutcomeIn(BaseModel):
+    result: SaleResult = Field(description="`ganha` ou `perdida`.")
+    closed_at: datetime | None = Field(
+        default=None,
+        description="Quando fechou ou foi perdida. Sem fuso, vale o da empresa; sem data, agora.",
+    )
+    value: float | None = Field(
+        default=None, ge=0, le=1_000_000_000, description="Valor da venda em reais (opcional)."
+    )
+    reason: LossReason | None = Field(default=None, description="Motivo da perda (opcional).")
+    note: str = Field(default="", max_length=2000)
+    from_suggestion: bool = Field(
+        default=False,
+        description="Confirmação da sugestão do Radar: sem `closed_at`, vale a hora da mensagem "
+        "que embasou a sugestão.",
+    )
 
 
 class ConversationIngested(BaseModel):
