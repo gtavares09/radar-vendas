@@ -701,6 +701,194 @@
         "title": "ApiTokenOut",
         "type": "object"
       },
+      "AskIn": {
+        "properties": {
+          "days": {
+            "default": 90,
+            "description": "Período dos números e das conversas",
+            "maximum": 365.0,
+            "minimum": 7.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AskIn",
+        "type": "object"
+      },
+      "AskLineOut": {
+        "properties": {
+          "sender": {
+            "title": "Sender",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sender",
+          "text"
+        ],
+        "title": "AskLineOut",
+        "type": "object"
+      },
+      "AskOut": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "facts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "llm_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Error"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "period_days": {
+            "title": "Period Days",
+            "type": "integer"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "seller_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Seller Names",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AskSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question",
+          "answer",
+          "mode",
+          "confidence",
+          "period_days",
+          "facts",
+          "sources",
+          "seller_names",
+          "provider",
+          "llm_error"
+        ],
+        "title": "AskOut",
+        "type": "object"
+      },
+      "AskSourceOut": {
+        "properties": {
+          "cited": {
+            "title": "Cited",
+            "type": "boolean"
+          },
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "customer_label": {
+            "title": "Customer Label",
+            "type": "string"
+          },
+          "excerpt": {
+            "items": {
+              "$ref": "#/components/schemas/AskLineOut"
+            },
+            "title": "Excerpt",
+            "type": "array"
+          },
+          "message_id": {
+            "format": "uuid",
+            "title": "Message Id",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "seller_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Name"
+          },
+          "sent_at": {
+            "format": "date-time",
+            "title": "Sent At",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "cited",
+          "conversation_id",
+          "message_id",
+          "customer_label",
+          "seller_name",
+          "sent_at",
+          "excerpt",
+          "summary"
+        ],
+        "title": "AskSourceOut",
+        "type": "object"
+      },
       "AssigneeOut": {
         "properties": {
           "id": {
@@ -1033,7 +1221,8 @@
             "enum": [
               "critico",
               "atencao",
-              "info"
+              "info",
+              "nenhum"
             ],
             "title": "Min Severity",
             "type": "string"
@@ -1049,6 +1238,11 @@
             "minLength": 1,
             "title": "Target",
             "type": "string"
+          },
+          "weekly_digest": {
+            "default": false,
+            "title": "Weekly Digest",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1085,6 +1279,18 @@
             "title": "Kind",
             "type": "string"
           },
+          "last_digest_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Digest At"
+          },
           "last_error": {
             "title": "Last Error",
             "type": "string"
@@ -1112,6 +1318,10 @@
           "target": {
             "title": "Target",
             "type": "string"
+          },
+          "weekly_digest": {
+            "title": "Weekly Digest",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1124,7 +1334,9 @@
           "is_active",
           "created_at",
           "last_sent_at",
-          "last_error"
+          "last_error",
+          "weekly_digest",
+          "last_digest_at"
         ],
         "title": "ChannelOut",
         "type": "object"
@@ -1162,7 +1374,8 @@
                 "enum": [
                   "critico",
                   "atencao",
-                  "info"
+                  "info",
+                  "nenhum"
                 ],
                 "type": "string"
               },
@@ -1196,6 +1409,17 @@
               }
             ],
             "title": "Target"
+          },
+          "weekly_digest": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Digest"
           }
         },
         "title": "ChannelUpdate",
@@ -2148,6 +2372,30 @@
         "title": "DeliveryOut",
         "type": "object"
       },
+      "DigestPreviewOut": {
+        "description": "O resumo da última semana completa, como sairia agora.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "empty": {
+            "title": "Empty",
+            "type": "boolean"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "body",
+          "empty"
+        ],
+        "title": "DigestPreviewOut",
+        "type": "object"
+      },
       "EventOut": {
         "properties": {
           "description": {
@@ -2450,6 +2698,38 @@
           "events"
         ],
         "title": "IntegrationStatusOut",
+        "type": "object"
+      },
+      "LLMStatusOut": {
+        "description": "Como a análise está rodando: sem LLM, o Radar perde boa parte do que é dito de outro\njeito (ver EVALS.md), e o painel avisa a gestão.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "tenant_mode": {
+            "title": "Tenant Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "tenant_mode",
+          "available",
+          "providers"
+        ],
+        "title": "LLMStatusOut",
         "type": "object"
       },
       "LoginIn": {
@@ -3293,6 +3573,9 @@
             "title": "Conversations Analyzed",
             "type": "integer"
           },
+          "llm": {
+            "$ref": "#/components/schemas/LLMStatusOut"
+          },
           "open_alerts": {
             "additionalProperties": {
               "type": "integer"
@@ -3332,7 +3615,8 @@
           "open_alerts",
           "weekly",
           "sellers",
-          "alert_types"
+          "alert_types",
+          "llm"
         ],
         "title": "OverviewOut",
         "type": "object"
@@ -8164,6 +8448,50 @@
         ]
       }
     },
+    "/api/v1/integrations/channels/{channel_id}/digest": {
+      "post": {
+        "description": "Manda o resumo da última semana para este canal agora. Não muda o envio de segunda.",
+        "operationId": "send_digest_now_api_v1_integrations_channels__channel_id__digest_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Channel Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enviar o resumo semanal agora",
+        "tags": [
+          "integrações"
+        ]
+      }
+    },
     "/api/v1/integrations/channels/{channel_id}/test": {
       "post": {
         "operationId": "send_test_channel_api_v1_integrations_channels__channel_id__test_post",
@@ -8245,6 +8573,28 @@
           }
         },
         "summary": "Reenviar uma entrega",
+        "tags": [
+          "integrações"
+        ]
+      }
+    },
+    "/api/v1/integrations/digest/preview": {
+      "get": {
+        "description": "O resumo da última semana completa (segunda a domingo), como os canais recebem.",
+        "operationId": "preview_digest_api_v1_integrations_digest_preview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Prévia do resumo semanal",
         "tags": [
           "integrações"
         ]
@@ -9651,6 +10001,48 @@
           }
         },
         "summary": "Buscar nas conversas",
+        "tags": [
+          "conversas"
+        ]
+      }
+    },
+    "/api/v1/search/ask": {
+      "post": {
+        "description": "Pergunta em português sobre a equipe (\"por que perdemos vendas?\", \"o que a Camila pode\nmelhorar?\"): a resposta usa os números do período e as conversas mais parecidas com a\npergunta, citadas como [C1]. A pergunta é mascarada antes de ir ao LLM. Sem LLM, vêm só os\nnúmeros e as conversas.",
+        "operationId": "ask_api_v1_search_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pergunte ao Radar",
         "tags": [
           "conversas"
         ]

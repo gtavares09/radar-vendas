@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Send, Trash2 } from "lucide-react";
+import { CalendarClock, Copy, Eye, Send, Trash2 } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import useSWR from "swr";
 
@@ -95,16 +95,22 @@ function Channels() {
   const channels = useSWR("channels", () => unwrap(api.GET("/api/v1/integrations/channels")), options);
   const [kind, setKind] = useState<"email" | "telegram">("email");
   const [target, setTarget] = useState("");
-  const [severity, setSeverity] = useState<"critico" | "atencao" | "info">("critico");
+  const [severity, setSeverity] = useState<"critico" | "atencao" | "info" | "nenhum">("critico");
+  const [weekly, setWeekly] = useState(true);
   const [notice, setNotice] = useState<Notice>(null);
   const [pending, setPending] = useState(false);
+  const [preview, setPreview] = useState<Schemas["DigestPreviewOut"] | null>(null);
 
   async function create(event: FormEvent) {
     event.preventDefault();
     setPending(true);
     setNotice(null);
     try {
-      await unwrap(api.POST("/api/v1/integrations/channels", { body: { kind, target, min_severity: severity } }));
+      await unwrap(
+        api.POST("/api/v1/integrations/channels", {
+          body: { kind, target, min_severity: severity, weekly_digest: weekly },
+        }),
+      );
       setTarget("");
       await channels.mutate();
       setNotice({ kind: "ok", text: "Canal criado. Use “Testar” para conferir." });
@@ -138,6 +144,42 @@ function Channels() {
     await channels.mutate();
   }
 
+  async function toggleDigest(channel: Schemas["ChannelOut"]) {
+    await unwrap(
+      api.PATCH("/api/v1/integrations/channels/{channel_id}", {
+        params: { path: { channel_id: channel.id } },
+        body: { weekly_digest: !channel.weekly_digest },
+      }),
+    );
+    await channels.mutate();
+  }
+
+  async function sendDigest(channel: Schemas["ChannelOut"]) {
+    setNotice(null);
+    try {
+      const result = await unwrap(
+        api.POST("/api/v1/integrations/channels/{channel_id}/digest", { params: { path: { channel_id: channel.id } } }),
+      );
+      setNotice({ kind: result.ok ? "ok" : "erro", text: result.detail ?? "" });
+      await channels.mutate();
+    } catch (exc) {
+      setNotice({ kind: "erro", text: message(exc, "O envio do resumo falhou.") });
+    }
+  }
+
+  async function showPreview() {
+    if (preview) {
+      setPreview(null);
+      return;
+    }
+    setNotice(null);
+    try {
+      setPreview(await unwrap(api.GET("/api/v1/integrations/digest/preview")));
+    } catch (exc) {
+      setNotice({ kind: "erro", text: message(exc, "Não foi possível montar a prévia.") });
+    }
+  }
+
   async function remove(channel: Schemas["ChannelOut"]) {
     if (!window.confirm(`Excluir o canal ${channel.name}?`)) return;
     await unwrapEmpty(api.DELETE("/api/v1/integrations/channels/{channel_id}", { params: { path: { channel_id: channel.id } } }));
@@ -146,24 +188,44 @@ function Channels() {
 
   return (
     <section aria-labelledby="canais">
-      <SectionTitle id="canais">Avisos de alerta</SectionTitle>
+      <SectionTitle
+        id="canais"
+        aside={
+          <Button variant="quiet" onClick={showPreview} aria-expanded={Boolean(preview)}>
+            <Eye aria-hidden size={15} /> {preview ? "Fechar a prévia" : "Ver o resumo da semana"}
+          </Button>
+        }
+      >
+        Avisos de alerta e resumo semanal
+      </SectionTitle>
       <Panel className="space-y-4 p-5">
         <p className="text-sm text-grafite">
           Um aviso por conversa analisada, com os alertas novos a partir da severidade escolhida, o trecho mascarado e o
-          link para o painel.
+          link para o painel. Com o resumo semanal ligado, o canal recebe toda segunda, às 8h, o resumo da semana
+          anterior: destaques, vendas, nota da equipe e o que pede ação (alertas críticos, clientes esperando, vendas
+          com chance alta paradas).
         </p>
+        {preview ? (
+          <div className="rounded-lg border border-linha bg-papel/60 p-4" aria-label="Prévia do resumo semanal">
+            {preview.subject ? <p className="text-sm font-semibold">{preview.subject}</p> : null}
+            <pre className="mt-2 font-sans text-sm leading-relaxed whitespace-pre-wrap text-tinta-suave">{preview.body}</pre>
+          </div>
+        ) : null}
         {channels.error ? <ErrorNote error={channels.error} /> : null}
         {channels.data?.length ? (
           <ul className="divide-y divide-linha rounded-lg border border-linha">
             {channels.data.map((channel) => (
               <li key={channel.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-60 flex-1">
                   <p className="font-semibold">
                     {channel.kind === "email" ? "E-mail" : "Telegram"} · {channel.target}
                   </p>
                   <p className="text-xs text-grafite">
-                    A partir de {severityLabel(channel.min_severity).toLowerCase()}
-                    {channel.last_sent_at ? ` · último aviso em ${formatDateTime(channel.last_sent_at)}` : ""}
+                    {channel.min_severity === "nenhum"
+                      ? "Sem avisos de alerta"
+                      : `Alertas a partir de ${severityLabel(channel.min_severity).toLowerCase()}`}
+                    {channel.weekly_digest ? " · resumo toda segunda, 8h" : ""}
+                    {channel.last_sent_at ? ` · último envio em ${formatDateTime(channel.last_sent_at)}` : ""}
                     {channel.is_active ? "" : " · pausado"}
                   </p>
                   {channel.last_error ? <p className="text-xs text-critico">Último erro: {channel.last_error}</p> : null}
@@ -171,6 +233,14 @@ function Channels() {
                 <Button variant="quiet" onClick={() => test(channel)}>
                   <Send aria-hidden size={15} /> Testar
                 </Button>
+                <Button variant="quiet" onClick={() => toggleDigest(channel)} aria-pressed={channel.weekly_digest}>
+                  <CalendarClock aria-hidden size={15} /> {channel.weekly_digest ? "Tirar o resumo" : "Receber o resumo"}
+                </Button>
+                {channel.weekly_digest ? (
+                  <Button variant="quiet" onClick={() => sendDigest(channel)}>
+                    Enviar resumo agora
+                  </Button>
+                ) : null}
                 <Button variant="quiet" onClick={() => toggle(channel)}>
                   {channel.is_active ? "Pausar" : "Retomar"}
                 </Button>
@@ -196,11 +266,16 @@ function Channels() {
               className={`w-72 max-w-full ${FIELD}`}
             />
           </label>
-          <SelectField label="A partir de" value={severity} onChange={(e) => setSeverity(e.target.value as typeof severity)}>
-            <option value="critico">Crítico</option>
-            <option value="atencao">Atenção</option>
+          <SelectField label="Alertas" value={severity} onChange={(e) => setSeverity(e.target.value as typeof severity)}>
+            <option value="critico">Só críticos</option>
+            <option value="atencao">A partir de atenção</option>
             <option value="info">Todos</option>
+            <option value="nenhum">Nenhum (só o resumo)</option>
           </SelectField>
+          <label className="flex items-center gap-2 pb-2 text-sm">
+            <input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} />
+            Resumo toda segunda
+          </label>
           <Button type="submit" variant="primary" disabled={pending}>
             Adicionar canal
           </Button>

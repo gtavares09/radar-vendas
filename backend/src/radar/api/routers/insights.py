@@ -9,11 +9,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
-from radar.api.deps import DbDep, require
+from radar.api.deps import DbDep, SettingsDep, require
 from radar.api.errors import NotFound
 from radar.api.schemas.conversations import ConversationOut, SellerBrief
 from radar.auth.principal import Permission, Principal
-from radar.db.models import Seller
+from radar.db.models import Seller, Tenant
+from radar.services.analysis import get_router, llm_mode
 from radar.services.insights import overview, seller_performance, team_insights
 
 router = APIRouter(tags=["visão geral"])
@@ -43,6 +44,19 @@ class TypeCountOut(BaseModel):
     count: int
 
 
+class LLMStatusOut(BaseModel):
+    """Como a análise está rodando: sem LLM, o Radar perde boa parte do que é dito de outro
+    jeito (ver EVALS.md), e o painel avisa a gestão."""
+
+    #: ``cloud`` | ``local`` | ``off`` (o da empresa, ou o do servidor quando ela herda).
+    mode: str
+    #: O que a empresa escolheu nas configurações (``herdar`` segue o servidor).
+    tenant_mode: str
+    #: Há algum provedor configurado para esse modo (chave de API ou Ollama).
+    available: bool
+    providers: list[str]
+
+
 class OverviewOut(BaseModel):
     period_days: int
     #: Data da atividade mais recente da empresa: o período conta a partir dela.
@@ -53,6 +67,7 @@ class OverviewOut(BaseModel):
     weekly: list[WeekOut]
     sellers: list[SellerSummaryOut]
     alert_types: list[TypeCountOut]
+    llm: LLMStatusOut
 
 
 class ObjectionStatsOut(BaseModel):
@@ -101,9 +116,26 @@ class SellerPerformanceOut(BaseModel):
 def get_overview(
     db: DbDep,
     principal: AnalystDep,
+    settings: SettingsDep,
     days: Annotated[int, Query(ge=7, le=365, description="Tamanho do período, em dias")] = 30,
 ) -> OverviewOut:
-    return OverviewOut.model_validate(overview(db, days=days))
+    tenant = db.get(Tenant, principal.tenant_id)
+    if tenant is None:
+        raise NotFound("Empresa não encontrada.")
+    mode = llm_mode(tenant, settings)
+    router = get_router(mode)
+    providers = [provider.name for provider in router.providers] if router is not None else []
+    return OverviewOut.model_validate(
+        {
+            **overview(db, days=days),
+            "llm": {
+                "mode": mode,
+                "tenant_mode": tenant.get_settings().llm_mode,
+                "available": router is not None,
+                "providers": providers,
+            },
+        }
+    )
 
 
 @router.get(

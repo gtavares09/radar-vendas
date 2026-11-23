@@ -43,6 +43,8 @@ def test_suite_ci_tem_desafio_amostras_e_realistas(ci_cases):  # type: ignore[no
         "realistas-validacao",
         "resultados",
         "resultados-validacao",
+        "promessas",
+        "promessas-validacao",
     }
     assert sum(1 for c in ci_cases if c.group in ("desafio", "amostras")) == 30
     assert sum(1 for c in ci_cases if c.group == "realistas-validacao") >= 8

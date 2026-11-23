@@ -88,6 +88,8 @@ class OpportunityType(StrEnum):
     SINAL_COMPRA_IGNORADO = "sinal_compra_ignorado"
     #: A conversa termina com o cliente esperando e o vendedor não respondeu mais.
     CLIENTE_SEM_RESPOSTA = "cliente_sem_resposta"
+    #: O vendedor prometeu voltar ("te retorno", "amanhã te mando") e não voltou até o prazo.
+    RETORNO_NAO_CUMPRIDO = "retorno_nao_cumprido"
     DEMORA_RESPOSTA = "demora_resposta"
     FOLLOW_UP_AUSENTE = "follow_up_ausente"
     LEAD_ESFRIANDO = "lead_esfriando"
@@ -311,6 +313,7 @@ LABELS_PT: dict[str, str] = {
     "objecao_sem_resposta": "Objeção sem resposta",
     "sinal_compra_ignorado": "Sinal de compra ignorado",
     "cliente_sem_resposta": "Cliente sem resposta",
+    "retorno_nao_cumprido": "Retorno prometido não cumprido",
     "demora_resposta": "Demora na resposta",
     "follow_up_ausente": "Follow-up ausente",
     "lead_esfriando": "Lead esfriando",
@@ -335,6 +338,7 @@ DEFAULT_SEVERITY: dict[str, Severity] = {
     "objecao_sem_resposta": Severity.ATENCAO,
     "sinal_compra_ignorado": Severity.ATENCAO,
     "cliente_sem_resposta": Severity.ATENCAO,
+    "retorno_nao_cumprido": Severity.ATENCAO,
     "lead_esfriando": Severity.ATENCAO,
     # qualidade do atendimento
     "demora_resposta": Severity.INFO,

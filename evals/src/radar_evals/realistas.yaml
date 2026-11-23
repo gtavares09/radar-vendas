@@ -638,3 +638,142 @@
     - [vendedor, 3, "Oi Marina! Tenho sexta às 9h. O resultado varia de pele pra pele", [[NOME_PESSOA, Marina]]]
     - [cliente, 5, "pode ser"]
     - [vendedor, 6, "Agendado! Sexta às 9h, te espero"]
+
+# ---------------------------------------------------------------- promessas de retorno
+# Grupo "promessas": o vendedor promete voltar ("te retorno", "amanhã te mando") e cumpre ou não.
+# O prazo conta no horário comercial; voltar atrasado não gera alerta. Escritas depois da regra
+# (D76), com dois ajustes feitos por frases dos grupos "realistas" (prazo longe do verbo e
+# conteúdo depois de ":"). "promessas-validacao" nunca serviu para mexer na regra.
+
+- id: prom-retorno-esquecido
+  grupo: promessas
+  setor: consorcio
+  vendedor: Paula Cotas
+  cliente: Fábio Reis
+  exportado_depois_horas: 30
+  descricao: Promete confirmar o FGTS com a administradora e não volta.
+  mensagens:
+    - [cliente, 0, "da pra usar o fgts no lance?"]
+    - [vendedor, 2, "Boa pergunta, vou confirmar com a administradora e te retorno"]
+    - [cliente, 3, "ok, fico no aguardo"]
+  alertas:
+    - [retorno_nao_cumprido, 1]
+
+- id: prom-orcamento-amanha
+  grupo: promessas
+  setor: generico
+  vendedor: Lucas Móveis
+  cliente: Débora Lins
+  exportado_depois_horas: 72
+  descricao: Promete o orçamento para amanhã e some; a cliente esfria.
+  mensagens:
+    - [cliente, 0, "me manda o orçamento dos 3 armários planejados?"]
+    - [vendedor, 4, "Amanhã te mando o orçamento certinho"]
+  alertas:
+    - [retorno_nao_cumprido, 1]
+    - [lead_esfriando, null]
+
+- id: prom-cumprida
+  grupo: promessas
+  setor: seguros
+  vendedor: Marcos Seguros
+  cliente: Rita Alves
+  exportado_depois_horas: 2
+  descricao: Promete ver com a seguradora e volta no dia seguinte com a resposta.
+  mensagens:
+    - [cliente, 0, "o seguro cobre vidro e farol?"]
+    - [vendedor, 3, "Vou ver com a seguradora e te retorno"]
+    - [vendedor, 1450, "Voltei! A seguradora confirmou: cobre vidros, faróis e retrovisores, com franquia reduzida de R$ 180"]
+    - [cliente, 1460, "perfeito, obrigada"]
+
+- id: prom-no-prazo
+  grupo: promessas
+  setor: imobiliaria
+  vendedor: Renata Imóveis
+  cliente: Paulo Brito
+  exportado_depois_horas: 1
+  descricao: Promete as fotos para hoje à tarde; o export saiu antes do prazo.
+  mensagens:
+    - [cliente, 0, "tem mais fotos do apartamento da rua das flores?"]
+    - [vendedor, 5, "Tenho sim! Hoje à tarde te mando as fotos de todos os cômodos"]
+    - [cliente, 6, "show"]
+
+- id: prom-voltou-atrasado
+  grupo: promessas
+  setor: generico
+  vendedor: Lucas Móveis
+  cliente: Sônia Prado
+  exportado_depois_horas: 2
+  descricao: Promete para hoje e só volta dois dias depois, com o valor.
+  mensagens:
+    - [cliente, 0, "quanto fica a cadeira de escritório preta?"]
+    - [vendedor, 3, "Vou consultar o fornecedor e hoje mesmo te falo"]
+    - [vendedor, 2900, "Desculpa a demora! Fica R$ 1.200 à vista ou 10x de R$ 120, garantia de 1 ano e frete grátis"]
+    - [cliente, 2910, "ok, obrigada"]
+
+- id: prom-cliente-desistiu
+  grupo: promessas
+  setor: consorcio
+  vendedor: Paula Cotas
+  cliente: Hugo Neves
+  exportado_depois_horas: 48
+  resultado: perdida
+  descricao: Promete a simulação, mas o cliente desiste antes do prazo.
+  mensagens:
+    - [cliente, 0, "queria uma simulação da carta de 90 mil"]
+    - [vendedor, 2, "Claro! Amanhã te mando a simulação completa, com taxa de administração e fundo de reserva"]
+    - [cliente, 300, "deixa, desisti, fechei com outra administradora"]
+  alertas:
+    - [pedido_pendente, 0]
+
+- id: prom-cliente-cobrou
+  grupo: promessas
+  setor: generico
+  vendedor: Lucas Móveis
+  cliente: Carla Dias
+  exportado_depois_horas: 5
+  descricao: Promete ver o estoque, não volta, e a cliente cobra no dia seguinte.
+  mensagens:
+    - [cliente, 0, "tem a mesa de centro de vidro em estoque?"]
+    - [vendedor, 2, "vou ver no estoque e te falo"]
+    - [cliente, 1500, "e aí, conseguiu ver?"]
+  alertas:
+    - [retorno_nao_cumprido, 1]
+
+- id: val-prom-gerente
+  grupo: promessas-validacao
+  setor: seguros
+  vendedor: Rápido Seguros
+  cliente: Leandro Moura
+  exportado_depois_horas: 28
+  descricao: Vai checar desconto com o gerente e não volta.
+  mensagens:
+    - [cliente, 0, "consegue um desconto se eu fechar o residencial junto com o do carro?"]
+    - [vendedor, 4, "Deixa eu checar com o gerente que já te dou um retorno"]
+  alertas:
+    - [retorno_nao_cumprido, 1]
+
+- id: val-prom-segunda
+  grupo: promessas-validacao
+  setor: imobiliaria
+  vendedor: Renata Imóveis
+  cliente: Tânia Ribeiro
+  exportado_depois_horas: 30
+  descricao: Promete a proposta para segunda; o export saiu antes.
+  mensagens:
+    - [cliente, 0, "dá pra fazer uma proposta de 480 mil no apartamento?"]
+    - [vendedor, 6, "Vou levar pro proprietário e na segunda te passo a resposta"]
+    - [cliente, 7, "combinado"]
+
+- id: val-prom-boleto
+  grupo: promessas-validacao
+  setor: generico
+  vendedor: Lucas Móveis
+  cliente: Otávio Leme
+  exportado_depois_horas: 2
+  descricao: Promete o boleto daqui a pouco e manda.
+  mensagens:
+    - [cliente, 0, "pode gerar o boleto da estante?"]
+    - [vendedor, 2, "Posso sim, te mando o boleto daqui a pouco"]
+    - [vendedor, 50, "Segue o boleto oficial da loja, vence sexta: R$ 890"]
+    - [cliente, 52, "recebi, obrigado"]

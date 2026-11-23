@@ -126,6 +126,10 @@ continuam sempre mascarados.
 | `local` | Nada. A análise usa o Ollama na própria infraestrutura |
 | `off` | Nada. Só regras e classificador próprio |
 
+O que a gestão e os vendedores digitam para o LLM (mensagem colada no coach, pergunta do
+"Pergunte ao Radar") passa pela mesma máscara antes de sair; a pergunta fica na auditoria já
+mascarada.
+
 No modo `cloud`, mesmo mascarado, o texto pode conter dados pessoais indiretos (contexto que
 permita identificar alguém). Os provedores ficam fora do Brasil: isso é **transferência
 internacional** (art. 33). Avalie os termos de cada provedor e informe os titulares. Para o maior

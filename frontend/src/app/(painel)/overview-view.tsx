@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { EvidenceInContext } from "@/components/evidence-in-context";
+import { NoLLMNotice } from "@/components/no-llm-notice";
 import { WeeklyTrend } from "@/components/trend";
 import {
   Empty,
@@ -68,6 +69,7 @@ export function OverviewView() {
       <PageTitle title="Visão geral">
         <PeriodSwitch days={days} onChange={setDays} />
       </PageTitle>
+      <NoLLMNotice llm={data.llm} canConfigure={can(me, "configurar")} />
 
       {data.conversations_analyzed === 0 ? (
         <Empty title="Nenhuma conversa analisada no período">

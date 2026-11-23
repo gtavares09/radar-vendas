@@ -629,3 +629,112 @@ def test_sinal_mais_recente_vence_o_do_llm():
     )
     assert analysis.outcome is not None
     assert (analysis.outcome.result, analysis.outcome.message_index) == ("ganha", 2)
+
+
+# ---------------------------------------------------------------- promessa de retorno
+def test_promessa_esquecida_vira_alerta_e_substitui_pedido_e_follow_up():
+    analysis = analyze_conversation(
+        conv(
+            [
+                (C, "Me manda o orçamento dos 3 armários?"),
+                (V, "Amanhã te mando o orçamento certinho"),
+            ],
+            reference_hours=72,
+        )
+    )
+    found = {f.type: f for f in analysis.findings}
+    assert "retorno_nao_cumprido" in found
+    assert "pedido_pendente" not in found
+    assert "follow_up_ausente" not in found
+    broken = found["retorno_nao_cumprido"]
+    assert broken.message_index == 1
+    assert broken.evidence == "Amanhã te mando o orçamento certinho"
+    assert "prometeu um retorno para amanhã (até 12/03 às 18:00)" in broken.explanation
+    assert {d["tipo"] for d in analysis.discarded} >= {"pedido_pendente", "follow_up_ausente"}
+    conducao = next(c for c in analysis.criteria if c.id == "conducao")
+    assert "prometeu um retorno e não voltou" in conducao.justification
+    assert analysis.chance is not None
+    assert any("prometeu um retorno" in r.text for r in analysis.chance.reasons)
+
+
+def test_cliente_que_cobrou_entra_na_explicacao():
+    analysis = analyze_conversation(
+        conv(
+            [
+                (C, "tem a mesa de centro de vidro em estoque?"),
+                (V, "vou ver no estoque e te falo"),
+                (C, "e aí, conseguiu ver?", 1500),
+            ],
+            reference_hours=5,
+        )
+    )
+    (broken,) = [f for f in analysis.findings if f.type == "retorno_nao_cumprido"]
+    assert "O cliente voltou a perguntar e está esperando há 5 h" in broken.explanation
+    assert not {"cliente_sem_resposta", "pedido_pendente"} & {f.type for f in analysis.findings}
+
+
+@pytest.mark.parametrize(
+    ("lines", "hours"),
+    [
+        # Ainda no prazo.
+        ([(C, "Tem mais fotos?"), (V, "Hoje à tarde te mando as fotos")], 1),
+        # Voltou (atrasado conta: a demora não é esta regra).
+        (
+            [
+                (C, "Quanto fica?"),
+                (V, "Vou consultar e hoje te falo"),
+                (V, "Desculpa a demora! Fica R$ 1.200", 2900),
+            ],
+            2,
+        ),
+        # O cliente desistiu depois da promessa (anexo como retorno: ver mais abaixo).
+        (
+            [
+                (C, "queria uma simulação"),
+                (V, "Amanhã te mando a simulação"),
+                (C, "deixa, desisti, fechei com outra", 300),
+            ],
+            48,
+        ),
+        # "Oi" não é retorno, mas "voltei, vi aqui" é.
+        (
+            [
+                (C, "dá pra usar o FGTS?"),
+                (V, "vou confirmar e te retorno"),
+                (V, "Voltei! Dá sim, no lance", 600),
+            ],
+            48,
+        ),
+    ],
+)
+def test_promessa_sem_alerta(lines, hours):  # type: ignore[no-untyped-def]
+    analysis = analyze_conversation(conv(lines, reference_hours=hours))
+    assert "retorno_nao_cumprido" not in {f.type for f in analysis.findings}
+
+
+def test_oi_nao_cumpre_a_promessa():
+    analysis = analyze_conversation(
+        conv(
+            [
+                (C, "dá pra usar o FGTS?"),
+                (V, "vou confirmar e te retorno"),
+                (V, "Oi, tudo bem?", 1500),
+            ],
+            reference_hours=2,
+        )
+    )
+    assert "retorno_nao_cumprido" in {f.type for f in analysis.findings}
+
+
+def test_anexo_cumpre_a_promessa():
+    from radar.taxonomy import MessageKind
+
+    base = conv(
+        [(C, "manda o boleto?"), (V, "te mando o boleto daqui a pouco")], reference_hours=48
+    )
+    attachment = MessageInput(
+        2, V, "", base.messages[-1].sent_at + timedelta(minutes=30), MessageKind.DOCUMENTO
+    )
+    base.messages = [*base.messages, attachment]
+    analysis = analyze_conversation(base)
+    assert "retorno_nao_cumprido" not in {f.type for f in analysis.findings}

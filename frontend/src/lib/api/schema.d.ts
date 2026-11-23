@@ -641,6 +641,26 @@ export interface paths {
         patch: operations["update_channel_api_v1_integrations_channels__channel_id__patch"];
         trace?: never;
     };
+    "/api/v1/integrations/channels/{channel_id}/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar o resumo semanal agora
+         * @description Manda o resumo da última semana para este canal agora. Não muda o envio de segunda.
+         */
+        post: operations["send_digest_now_api_v1_integrations_channels__channel_id__digest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integrations/channels/{channel_id}/test": {
         parameters: {
             query?: never;
@@ -669,6 +689,26 @@ export interface paths {
         put?: never;
         /** Reenviar uma entrega */
         post: operations["resend_delivery_api_v1_integrations_deliveries__delivery_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/digest/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prévia do resumo semanal
+         * @description O resumo da última semana completa (segunda a domingo), como os canais recebem.
+         */
+        get: operations["preview_digest_api_v1_integrations_digest_preview_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1140,6 +1180,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pergunte ao Radar
+         * @description Pergunta em português sobre a equipe ("por que perdemos vendas?", "o que a Camila pode
+         *     melhorar?"): a resposta usa os números do período e as conversas mais parecidas com a
+         *     pergunta, citadas como [C1]. A pergunta é mascarada antes de ir ao LLM. Sem LLM, vêm só os
+         *     números e as conversas.
+         */
+        post: operations["ask_api_v1_search_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sellers": {
         parameters: {
             query?: never;
@@ -1569,6 +1632,77 @@ export interface components {
             /** Scopes */
             scopes: string[];
         };
+        /** AskIn */
+        AskIn: {
+            /**
+             * Days
+             * @description Período dos números e das conversas
+             * @default 90
+             */
+            days?: number;
+            /** Question */
+            question: string;
+        };
+        /** AskLineOut */
+        AskLineOut: {
+            /** Sender */
+            sender: string;
+            /** Text */
+            text: string;
+        };
+        /** AskOut */
+        AskOut: {
+            /** Answer */
+            answer: string;
+            /** Confidence */
+            confidence: string | null;
+            /** Facts */
+            facts: string[];
+            /** Llm Error */
+            llm_error: string | null;
+            /** Mode */
+            mode: string;
+            /** Period Days */
+            period_days: number;
+            /** Provider */
+            provider: string;
+            /** Question */
+            question: string;
+            /** Seller Names */
+            seller_names: string[];
+            /** Sources */
+            sources: components["schemas"]["AskSourceOut"][];
+        };
+        /** AskSourceOut */
+        AskSourceOut: {
+            /** Cited */
+            cited: boolean;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /** Customer Label */
+            customer_label: string;
+            /** Excerpt */
+            excerpt: components["schemas"]["AskLineOut"][];
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Ref */
+            ref: string;
+            /** Seller Name */
+            seller_name: string | null;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /** Summary */
+            summary: string;
+        };
         /** AssigneeOut */
         AssigneeOut: {
             /**
@@ -1723,7 +1857,7 @@ export interface components {
              * @default critico
              * @enum {string}
              */
-            min_severity?: "critico" | "atencao" | "info";
+            min_severity?: "critico" | "atencao" | "info" | "nenhum";
             /**
              * Name
              * @default
@@ -1731,6 +1865,11 @@ export interface components {
             name?: string;
             /** Target */
             target: string;
+            /**
+             * Weekly Digest
+             * @default false
+             */
+            weekly_digest?: boolean;
         };
         /** ChannelOut */
         ChannelOut: {
@@ -1750,6 +1889,8 @@ export interface components {
             is_active: boolean;
             /** Kind */
             kind: string;
+            /** Last Digest At */
+            last_digest_at: string | null;
             /** Last Error */
             last_error: string;
             /** Last Sent At */
@@ -1760,6 +1901,8 @@ export interface components {
             name: string;
             /** Target */
             target: string;
+            /** Weekly Digest */
+            weekly_digest: boolean;
         };
         /** ChannelUpdate */
         ChannelUpdate: {
@@ -1768,11 +1911,13 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
             /** Min Severity */
-            min_severity?: ("critico" | "atencao" | "info") | null;
+            min_severity?: ("critico" | "atencao" | "info" | "nenhum") | null;
             /** Name */
             name?: string | null;
             /** Target */
             target?: string | null;
+            /** Weekly Digest */
+            weekly_digest?: boolean | null;
         };
         /** CloudNumberIn */
         CloudNumberIn: {
@@ -2076,6 +2221,18 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * DigestPreviewOut
+         * @description O resumo da última semana completa, como sairia agora.
+         */
+        DigestPreviewOut: {
+            /** Body */
+            body: string;
+            /** Empty */
+            empty: boolean;
+            /** Subject */
+            subject: string;
+        };
         /** EventOut */
         EventOut: {
             /** Description */
@@ -2198,6 +2355,21 @@ export interface components {
             webhook_private_hosts: boolean;
             /** Whatsapp Cloud */
             whatsapp_cloud: boolean;
+        };
+        /**
+         * LLMStatusOut
+         * @description Como a análise está rodando: sem LLM, o Radar perde boa parte do que é dito de outro
+         *     jeito (ver EVALS.md), e o painel avisa a gestão.
+         */
+        LLMStatusOut: {
+            /** Available */
+            available: boolean;
+            /** Mode */
+            mode: string;
+            /** Providers */
+            providers: string[];
+            /** Tenant Mode */
+            tenant_mode: string;
         };
         /** LoginIn */
         LoginIn: {
@@ -2537,6 +2709,7 @@ export interface components {
             average_score: number | null;
             /** Conversations Analyzed */
             conversations_analyzed: number;
+            llm: components["schemas"]["LLMStatusOut"];
             /** Open Alerts */
             open_alerts: {
                 [key: string]: number;
@@ -4848,6 +5021,37 @@ export interface operations {
             };
         };
     };
+    send_digest_now_api_v1_integrations_channels__channel_id__digest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     send_test_channel_api_v1_integrations_channels__channel_id__test_post: {
         parameters: {
             query?: never;
@@ -4906,6 +5110,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_digest_api_v1_integrations_digest_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DigestPreviewOut"];
                 };
             };
         };
@@ -5776,6 +6000,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_v1_search_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskOut"];
                 };
             };
             /** @description Validation Error */

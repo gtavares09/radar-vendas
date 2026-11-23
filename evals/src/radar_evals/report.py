@@ -103,6 +103,12 @@ GATES: tuple[Gate, ...] = (
         _at_least(0.9),
     ),
     Gate(
+        "promessas",
+        "nenhum alerta falso nas conversas de promessa de retorno (validação)",
+        _get("alertas_por_grupo", "promessas-validacao", "conversa", "fp"),
+        _at_most(0),
+    ),
+    Gate(
         "resultado_a_mao",
         "nenhuma sugestão de resultado de venda errada nas conversas escritas à mão",
         _get("resultado_escrito_a_mao", "fp"),

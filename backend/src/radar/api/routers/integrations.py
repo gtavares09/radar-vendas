@@ -18,13 +18,14 @@ from radar.auth.principal import Permission, Principal
 from radar.db.models import (
     NotificationChannel,
     Seller,
+    Tenant,
     WebhookDelivery,
     WebhookEndpoint,
     WhatsAppCloudNumber,
 )
 from radar.integrations import whatsapp_cloud
 from radar.logs import get_logger
-from radar.services import notifications, webhooks
+from radar.services import digest, notifications, webhooks
 from radar.services.audit import AuditAction, record_audit
 
 router = APIRouter(prefix="/integrations", tags=["integrações"])
@@ -33,7 +34,8 @@ cloud_webhook_router = APIRouter(prefix="/integrations/whatsapp-cloud", include_
 log = get_logger(__name__)
 
 AdminDep = Annotated[Principal, Depends(require(Permission.SETTINGS_MANAGE))]
-SeverityName = Literal["critico", "atencao", "info"]
+#: ``nenhum``: o canal não recebe avisos de alerta (fica só para o resumo semanal).
+SeverityName = Literal["critico", "atencao", "info", "nenhum"]
 
 
 # ---------------------------------------------------------------- esquemas
@@ -121,6 +123,8 @@ class ChannelIn(BaseModel):
     min_severity: SeverityName = "critico"
     alert_types: list[str] = Field(default_factory=list)
     is_active: bool = True
+    #: Recebe o resumo da semana toda segunda às 8h (fuso da empresa).
+    weekly_digest: bool = False
 
 
 class ChannelUpdate(BaseModel):
@@ -129,6 +133,7 @@ class ChannelUpdate(BaseModel):
     min_severity: SeverityName | None = None
     alert_types: list[str] | None = None
     is_active: bool | None = None
+    weekly_digest: bool | None = None
 
 
 class ChannelOut(BaseModel):
@@ -144,6 +149,17 @@ class ChannelOut(BaseModel):
     created_at: datetime
     last_sent_at: datetime | None
     last_error: str
+    weekly_digest: bool
+    last_digest_at: datetime | None
+
+
+class DigestPreviewOut(BaseModel):
+    """O resumo da última semana completa, como sairia agora."""
+
+    subject: str
+    body: str
+    #: Semana sem nenhum movimento: na segunda, nada é enviado.
+    empty: bool
 
 
 class TestResultOut(BaseModel):
@@ -382,6 +398,7 @@ def create_channel(body: ChannelIn, request: Request, db: DbDep, principal: Admi
         min_severity=body.min_severity,
         alert_types=sorted(set(body.alert_types)),
         is_active=body.is_active,
+        weekly_digest=body.weekly_digest,
     )
     db.add(row)
     db.flush()
@@ -414,6 +431,8 @@ def update_channel(
         row.alert_types = sorted(set(body.alert_types))
     if body.is_active is not None:
         row.is_active = body.is_active
+    if body.weekly_digest is not None:
+        row.weekly_digest = body.weekly_digest
     record_audit(
         db,
         tenant_id=principal.tenant_id,
@@ -463,6 +482,50 @@ async def send_test_channel(
     row.last_error = ""
     db.commit()
     return TestResultOut(ok=True, detail="Aviso de teste enviado.")
+
+
+@router.get("/digest/preview", response_model=DigestPreviewOut, summary="Prévia do resumo semanal")
+def preview_digest(db: DbDep, settings: SettingsDep, principal: AdminDep) -> DigestPreviewOut:
+    """O resumo da última semana completa (segunda a domingo), como os canais recebem."""
+    tenant = db.get(Tenant, principal.tenant_id)
+    if tenant is None:
+        raise NotFound("Empresa não encontrada.")
+    notice = digest.build_digest(db, tenant, settings)
+    if notice is None:
+        return DigestPreviewOut(
+            subject="",
+            body="A última semana não teve conversas, vendas nem alertas em aberto: "
+            "nesse caso o resumo não é enviado.",
+            empty=True,
+        )
+    return DigestPreviewOut(subject=notice.subject, body=notice.body, empty=False)
+
+
+@router.post(
+    "/channels/{channel_id}/digest",
+    response_model=TestResultOut,
+    summary="Enviar o resumo semanal agora",
+)
+async def send_digest_now(
+    channel_id: uuid.UUID, db: DbDep, settings: SettingsDep, principal: AdminDep
+) -> TestResultOut:
+    """Manda o resumo da última semana para este canal agora. Não muda o envio de segunda."""
+    row = _channel(db, channel_id)
+    tenant = db.get(Tenant, principal.tenant_id)
+    if tenant is None:
+        raise NotFound("Empresa não encontrada.")
+    notice = digest.build_digest(db, tenant, settings)
+    if notice is None:
+        return TestResultOut(ok=False, detail="A última semana não teve movimento para resumir.")
+    try:
+        await run_in_threadpool(notifications.send, row, notice, settings)
+    except (notifications.NotificationError, ValueError) as exc:
+        row.last_error = str(exc)[:500]
+        db.commit()
+        return TestResultOut(ok=False, detail=str(exc))
+    row.last_error, row.last_sent_at = "", datetime.now(UTC)
+    db.commit()
+    return TestResultOut(ok=True, detail="Resumo da semana enviado.")
 
 
 # ---------------------------------------------------------------- WhatsApp Cloud API

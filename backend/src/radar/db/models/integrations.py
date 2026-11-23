@@ -72,13 +72,18 @@ class NotificationChannel(IdMixin, TimestampMixin, TenantScoped, Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     #: E-mails separados por vírgula, ou o ``chat_id`` do Telegram. Cifrado (é dado pessoal).
     target: Mapped[str] = mapped_column(EncryptedText, nullable=False)
-    #: Avisa a partir desta severidade (``critico``, ``atencao`` ou ``info``).
+    #: Avisa a partir desta severidade (``critico``, ``atencao`` ou ``info``); ``nenhum`` deixa o
+    #: canal só para o resumo semanal.
     min_severity: Mapped[str] = mapped_column(String(10), nullable=False, default="critico")
     #: Só estes tipos de alerta (vazio = todos).
     alert_types: Mapped[list[str]] = mapped_column(JSONType, nullable=False, default=list)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     last_sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     last_error: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    #: Recebe o resumo da semana toda segunda às 8h (fuso da empresa).
+    weekly_digest: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    #: Quando o último resumo semanal saiu (ou foi pulado por falta de movimento).
+    last_digest_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
 
 
 class WhatsAppCloudNumber(IdMixin, TimestampMixin, TenantScoped, Base):

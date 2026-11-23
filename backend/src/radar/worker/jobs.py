@@ -153,6 +153,14 @@ def recheck_quiet_conversations() -> None:
     enqueue_due_rechecks()
 
 
+@periodic("resumo_semanal", every=timedelta(minutes=15))
+def weekly_digest() -> None:
+    """Manda o resumo da semana aos canais que estão na hora (segunda, 8h no fuso da empresa)."""
+    from radar.services.digest import send_weekly_digests
+
+    send_weekly_digests()
+
+
 @periodic("retencao", every=timedelta(hours=6))
 def retention() -> None:
     """Aplica a política de retenção de todas as empresas (LGPD)."""

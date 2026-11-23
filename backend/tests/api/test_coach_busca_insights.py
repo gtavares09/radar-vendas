@@ -293,6 +293,9 @@ def test_insights_da_equipe_e_relatorios_pdf(
     # Sem LLM a heurística não diz "bem": ninguém é apontado como exemplo por empate no zero.
     assert all(o["best_seller"] is None for o in insights["objections"])
     assert all("0% de respostas adequadas" not in line for line in insights["highlights"])
+    # "A objeção mais comum foi a de preço", nunca "objeção de objeção de preço".
+    assert insights["highlights"][0].startswith("A objeção mais comum foi a de preço")
+    assert all("objeção de objeção" not in line.lower() for line in insights["highlights"])
 
     team = client.get("/api/v1/reports/team.pdf", headers=admin.headers)
     assert team.status_code == 200, team.text

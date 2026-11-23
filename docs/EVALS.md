@@ -7,7 +7,7 @@ identificação de vendedor e cliente → máscara → regras, classificador, m�
 nota — pelo mesmo código do worker, só que em memória (`radar.offline`).
 
 ```bash
-uv run radar-evals run                         # suíte ci: 66 conversas, sem rede, ~1 s
+uv run radar-evals run                         # suíte ci: 76 conversas, sem rede, ~1 s
 uv run radar-evals run --suite completa        # + 100 conversas do split de teste
 uv run radar-evals run --llm cloud --judge     # com LLM (chaves no .env) e LLM como juiz
 uv run radar-evals run --check                 # código 1 se alguma trava de qualidade falhar
@@ -27,6 +27,8 @@ repositório são [`ci.md`](../evals/reports/ci.md) (como a CI roda) e
 | `realistas-validacao` | 8, escritas à mão depois do ajuste | o mesmo tipo de conversa, **nunca usado para mexer em regra**: é o número honesto de como as regras generalizam |
 | `resultados` | 8, escritas à mão | o desfecho da venda anotado (pagou e mandou o comprovante, fechou com outra imobiliária, desistiu, avaliação agendada, "vou pensar", troca de plano, "faço o pix amanhã"). Usadas para ajustar os sinais de resultado |
 | `resultados-validacao` | 4, escritas depois do ajuste | o mesmo, **nunca usado para mexer nos sinais** |
+| `promessas` | 7, escritas à mão | o vendedor promete voltar e cumpre ou não: esquecida, cobrada pelo cliente, ainda no prazo, cumprida, voltou atrasado, cliente que desistiu |
+| `promessas-validacao` | 3, escritas junto, **nunca usadas para mexer na regra** | "já te dou um retorno" esquecido, proposta prometida para segunda, boleto que chegou |
 | `teste` | 100 por padrão (suíte `completa`) | split de teste do gerador sintético: famílias de template que o treino dos modelos nunca viu, semente fixa |
 
 As conversas realistas ficam em
@@ -42,6 +44,10 @@ pessoais com posição, perfil do vendedor), porque ela nasce junto com o texto
 - **Alertas por conversa**: o tipo de alerta aparece na conversa ou não — é o que o gestor vê na
   fila. Precisão, revocação e F1, no geral, por grupo, por tipo e só dos críticos.
 - **Alertas por mensagem**: tipo e mensagem de evidência batem exatamente.
+- **Retorno prometido e follow-up**: o gerador sintético não conhece o alerta de retorno prometido
+  não cumprido e anota "follow-up ausente" quando o vendedor diz "já te respondo" e some. Como o
+  Radar põe o alerta mais preciso no lugar do follow-up (é a mesma falha, D76), ele conta como o
+  follow-up esperado quando a anotação não traz o tipo novo.
 - **Alertas críticos falsos**: listados um a um. No desafio, a meta é zero.
 - **Máscara**: fração das entidades anotadas que ficaram inteiras debaixo de alguma tarja,
   qualquer que seja o tipo dado pelo detector (um PIX mascarado como telefone está protegido), as
@@ -77,6 +83,7 @@ relatório no resumo da execução e falha se alguma trava não passar:
 | revocação dos alertas críticos | ≥ 60% |
 | F1 dos alertas por conversa | ≥ 0,75 |
 | precisão dos alertas por conversa | ≥ 90% |
+| alertas falsos nas conversas de promessa de validação | 0 |
 | sugestões de resultado erradas nas conversas escritas à mão | 0 |
 | precisão da sugestão de resultado (todas) | ≥ 85% |
 | revocação da sugestão de resultado nas conversas escritas à mão | ≥ 75% |
@@ -143,9 +150,9 @@ A sugestão de resultado ([D70–D72](DECISOES.md)) foi medida sem LLM e sem mod
 
 | Conjunto | Precisão | Revocação |
 |---|---|---|
-| escritas à mão (desafio, realistas, resultados) | **100%** (7 de 7) | **87,5%** (7 de 8) |
+| escritas à mão (desafio, realistas, resultados, promessas) | **100%** (8 de 8) | **89%** (8 de 9) |
 | `resultados-validacao` (escritas depois do ajuste) | 100% (2 de 2) | 67% (2 de 3) |
-| todas, com as sintéticas | 90% (9 de 10) | 69% (9 de 13) |
+| todas, com as sintéticas | 91% (10 de 11) | 71% (10 de 14) |
 | só venda perdida | 100% | 100% |
 | só venda ganha | 80% | 50% |
 
@@ -157,6 +164,20 @@ contar como venda perdida e "não quero mais o de 50, prefiro o de 80" deixou de
 A chance de fechar (alta, média, baixa) não tem medida aqui de propósito: os desfechos do gerador
 saem do mesmo roteiro que gera os sinais, e medir a chance neles mediria o próprio gerador
 ([D71](DECISOES.md)). A medida honesta vem dos resultados que as empresas marcarem.
+
+## Retorno prometido não cumprido
+
+O alerta de promessa ([D76](DECISOES.md)) acertou as 10 conversas de promessa, sem LLM: os 4
+alertas de retorno esperados (e os outros 2 alertas anotados nelas) e nenhum alerta onde a promessa
+foi cumprida, ainda estava no prazo, foi cumprida com atraso ou o cliente desistiu. Na suíte
+inteira, 4 acertos e 1 alerta que conta como falso: numa amostra sintética o vendedor escreve "um
+minutinho que já te respondo", depois "fechado, falamos em breve", e nunca responde ao e-mail que o
+cliente mandou. O alerta está certo, mas o gerador não conhece o tipo e não o anota. Em outra
+amostra ele ocupou o lugar do follow-up esperado. A F1 dos alertas por conversa foi de 0,868 para
+0,873 e a precisão, de 100% para 98%. Dois ajustes
+saíram de frases dos grupos `realistas` ("depois te mando, mas corre… se não der sinal hoje", em
+que o "hoje" é do cliente, e "já te passo os horários: terça 14h ou quinta 10h", que entrega na
+hora); a validação foi escrita junto com o grupo de ajuste, depois da regra, e é pequena.
 
 ## Limitações
 

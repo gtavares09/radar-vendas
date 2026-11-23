@@ -40,6 +40,29 @@ def _ok(results: Iterable[CaseResult]) -> list[CaseResult]:
 
 
 # ---------------------------------------------------------------- alertas
+#: O gerador sintético não conhece o alerta de retorno prometido não cumprido: quando o vendedor
+#: promete ("já te respondo") e some, ele anota "follow-up ausente". O Radar põe o alerta mais
+#: preciso no lugar do follow-up (os dois seriam o mesmo problema), então ele conta como o
+#: follow-up esperado quando a anotação não traz o tipo novo.
+_SPECIFIC_FOR = {"retorno_nao_cumprido": "follow_up_ausente"}
+
+
+def _predicted(result: CaseResult) -> set[tuple[str, int | None]]:
+    predicted = {(p.type, p.message_index) for p in result.predicted}
+    expected_types = {t for t, _, _ in result.expected}
+    for specific, general in _SPECIFIC_FOR.items():
+        found = {pair for pair in predicted if pair[0] == specific}
+        if (
+            found
+            and specific not in expected_types
+            and general in expected_types
+            and all(t != general for t, _ in predicted)
+        ):
+            general_index = next(i for t, i, _ in result.expected if t == general)
+            predicted = (predicted - found) | {(general, general_index)}
+    return predicted
+
+
 def alert_metrics(results: Sequence[CaseResult]) -> dict[str, Any]:
     by_type: dict[str, Counter[str]] = defaultdict(Counter)
     message_level = Counter[str]()
@@ -49,7 +72,7 @@ def alert_metrics(results: Sequence[CaseResult]) -> dict[str, Any]:
     critical_false_alarms: list[dict[str, Any]] = []
     for result in _ok(results):
         expected = {(t, i) for t, i, _ in result.expected}
-        predicted = {(p.type, p.message_index) for p in result.predicted}
+        predicted = _predicted(result)
         severity = {p.type: p.severity for p in result.predicted}
         expected_types = {t for t, _ in expected}
         predicted_types = {t for t, _ in predicted}

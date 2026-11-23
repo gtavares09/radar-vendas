@@ -155,11 +155,13 @@ def score_conversation(
     # ---- condução e próximo passo
     ignored = sum(1 for s in signals if not s.handled)
     abandoned = any(f.type == "cliente_sem_resposta" for f in findings)
+    # A promessa não cumprida já inclui o follow-up que faltou: desconta uma vez só.
+    broken = any(f.type == "retorno_nao_cumprido" for f in findings)
     value = max(
         0.0,
         1.0
         - 0.5 * ignored
-        - (0.5 if metrics.follow_up_missing else 0.0)
+        - (0.5 if metrics.follow_up_missing or broken else 0.0)
         - (0.5 if abandoned else 0.0),
     )
     notes = []
@@ -169,7 +171,9 @@ def score_conversation(
         )
     if abandoned:
         notes.append("a conversa parou com o cliente esperando resposta")
-    if metrics.follow_up_missing:
+    if broken:
+        notes.append("o vendedor prometeu um retorno e não voltou")
+    elif metrics.follow_up_missing:
         notes.append("faltou follow-up com o cliente que sumiu")
     criteria.append(
         Criterion(

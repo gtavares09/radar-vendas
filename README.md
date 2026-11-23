@@ -34,7 +34,7 @@ lojas) não conseguem ler todas as conversas da equipe. Sem ler, o gestor não v
 
 - o vendedor que **promete o que não pode** ("contemplação garantida no primeiro mês");
 - o cliente que disse "vou pensar" e **nunca mais recebeu resposta**;
-- o pedido de simulação que **ficou sem retorno**;
+- o pedido de simulação que **ficou sem retorno**, ou o "amanhã te mando" que nunca chegou;
 - o pagamento combinado **por fora do canal oficial**.
 
 As ferramentas que fazem isso (Gong, Chorus) são caras, em inglês e feitas para ligação, não
@@ -59,7 +59,7 @@ Alertas com evidência · nota 0–100 explicável · resumo · sugestão de pr�
 chance de fechar · resultado da venda sugerido (alguém confirma)
         │
         ▼
-Painel web · avisos por e-mail e Telegram · webhooks assinados (N8N, CRM) · CSV
+Painel web · avisos e resumo semanal por e-mail e Telegram · webhooks assinados (N8N, CRM) · CSV
 ```
 
 Nenhum texto sai da sua máquina sem máscara. No modo local (Ollama), nada sai da máquina.
@@ -145,11 +145,11 @@ uv run python scripts/publish_hf.py space --namespace SEU_USUARIO --yes   # publ
 | Alertas | fila com filtros (severidade, status, tipo, vendedor); revisar, marcar falso positivo, atribuir responsável e anotar sem sair da lista |
 | Conversas | importar exports e abrir cada conversa no estilo do WhatsApp, com o trecho de cada alerta marcado na cor da severidade, a nota explicada ao lado e o resultado da venda: marcar ganha ou perdida, confirmar o que o Radar sugere e ver a chance de fechar das vendas em aberto |
 | Vendedores | nota, fechamento, evolução semanal, objeções que mais custam, alertas em aberto e pontos a melhorar de cada pessoa |
-| Busca | perguntar em português ("cliente achou caro") e achar as mensagens pelo sentido, com o contexto |
+| Busca | **Pergunte ao Radar** ("por que estamos perdendo vendas?"): resposta com os números do período e as conversas citadas; e a busca de mensagens pelo sentido ("cliente achou caro"), com o contexto |
 | Coach | a própria evolução, o feedback da gestão, treinar respostas difíceis e a biblioteca de boas respostas |
 | Insights | taxa de fechamento e o que aparece mais nas vendas perdidas, motivos de perda, vendas em aberto pela chance, objeções que mais aparecem e quem se sai melhor, alertas que subiram, tempo de resposta; PDF da equipe |
 | Playbooks | ver, editar e testar as regras do setor antes de salvar |
-| Integrações | avisos por e-mail e Telegram, webhooks, tokens de API e WhatsApp oficial (admin) |
+| Integrações | avisos de alerta e resumo semanal por e-mail e Telegram (com prévia), webhooks, tokens de API e WhatsApp oficial (admin) |
 | Configurações | fuso, horário comercial, tempo de resposta esperado, retenção de dados e usuários |
 
 Dado pessoal aparece sempre como tarja (`[CPF]`, `[TELEFONE]`…). Quem tem permissão pode revelar
@@ -319,6 +319,9 @@ RADAR_TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:5433/ra
 | Avisos por e-mail e Telegram, webhooks de saída assinados, exportação CSV, workflows N8N e WhatsApp Cloud API oficial (modo espelho) | pronto ([API e integrações](docs/API.md)) |
 | Coach do vendedor ("como eu responderia isso?"), biblioteca de boas respostas, feedback da gestão, insights da equipe, busca em linguagem natural e relatórios em PDF | pronto |
 | Resultado da venda (ganha ou perdida, pelo painel ou pela API), sugerido pelo Radar a partir da conversa, chance de fechar das vendas em aberto e taxa de fechamento nos insights | pronto (v1.1) |
+| Resumo da semana para a gestão (segunda, 8h) por e-mail e Telegram, e aviso no painel quando a análise roda sem LLM | pronto (v1.1) |
+| Alerta de retorno prometido não cumprido ("vou ver e te retorno", "amanhã te mando") com prazo em horário comercial | pronto (v1.1) |
+| Pergunte ao Radar: perguntas em português sobre a equipe, respondidas com os números do painel e as conversas citadas | pronto (v1.1) |
 
 O plano completo, fase por fase, está em [docs/PLANO.md](docs/PLANO.md).
 

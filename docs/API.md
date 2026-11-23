@@ -50,6 +50,8 @@ Cada resposta traz só dados da empresa dona do token; o id de outra empresa res
 | Marcar a venda como ganha ou perdida | `PUT /api/v1/conversations/{id}/outcome` |
 | Reabrir a venda / recusar a sugestão do Radar | `DELETE /api/v1/conversations/{id}/outcome`, `DELETE /api/v1/conversations/{id}/outcome-suggestion` |
 | Insights da equipe (vendas, objeções, alertas) | `GET /api/v1/insights/team` |
+| Buscar mensagens pelo sentido | `GET /api/v1/search?q=cliente achou caro` |
+| Pergunte ao Radar (resposta com conversas citadas) | `POST /api/v1/search/ask` (`{"question": "...", "days": 90}`) |
 | Visão geral e desempenho por vendedor | `GET /api/v1/overview`, `GET /api/v1/sellers/{id}/performance` |
 | Exportar CSV | `GET /api/v1/reports/alerts.csv`, `GET /api/v1/reports/conversations.csv` |
 | Direitos do titular (LGPD) | `POST /api/v1/privacy/subjects/search\|export\|delete` |
@@ -205,6 +207,26 @@ ou `RADAR_TELEGRAM_BOT_TOKEN` (bot criado no @BotFather) no `.env`; o painel mos
 botão "Testar" manda um aviso na hora. Para testar e-mail sem servidor: `docker compose --profile
 mail up -d`, `RADAR_SMTP_HOST=mailpit`, `RADAR_SMTP_PORT=1025`, `RADAR_SMTP_STARTTLS=false`, e a
 caixa fica em <http://localhost:8025>.
+
+### Resumo da semana
+
+Cada canal pode receber também o **resumo semanal**: toda segunda, às 8h no fuso da empresa, o
+resumo da semana que acabou (segunda a domingo), com os destaques dos insights, a nota média da
+equipe e a da semana anterior, as vendas ganhas e perdidas, a melhor nota e quem pede atenção, e o
+que pede ação agora: alertas críticos em aberto, clientes esperando resposta, vendas com chance
+alta paradas há mais de 2 dias e resultados de venda para confirmar, cada um com o link do painel.
+Semana sem movimento não gera mensagem. Para um canal que só recebe o resumo, escolha "Nenhum" em
+alertas (`min_severity: "nenhum"`).
+
+| Para quê | Endpoint |
+|---|---|
+| Ligar ou desligar o resumo no canal | `POST`/`PATCH /api/v1/integrations/channels` com `weekly_digest` |
+| Ver o resumo da última semana | `GET /api/v1/integrations/digest/preview` |
+| Mandar o resumo agora para um canal | `POST /api/v1/integrations/channels/{id}/digest` |
+
+O resumo leva só texto mascarado e o pseudônimo do cliente (o trecho dos alertas não entra). A
+tarefa `resumo_semanal` do agendador confere a cada 15 minutos quem está na hora; um canal criado
+depois das 8h de segunda recebe o primeiro resumo na segunda seguinte.
 
 ## N8N
 

@@ -106,6 +106,8 @@ def estimate_chance(
         add(-10, f"o cliente não responde há {silence}")
     if any(f.type == "cliente_sem_resposta" for f in findings):
         add(-10, "o cliente está esperando resposta do vendedor")
+    if any(f.type == "retorno_nao_cumprido" for f in findings):
+        add(-10, "o vendedor prometeu um retorno e não voltou")
 
     points = max(0, min(100, BASE + sum(r.effect for r in reasons)))
     ranked = sorted(reasons, key=lambda r: -abs(r.effect))[:MAX_REASONS]

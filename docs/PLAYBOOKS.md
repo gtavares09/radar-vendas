@@ -69,7 +69,8 @@ cliente.
 
 Alguns alertas não vêm de regra, e sim das métricas de tempo: **demora na resposta**, **cliente
 sem resposta** (a conversa terminou com o cliente esperando mais que `limite_demora_minutos` de
-horário comercial), **follow-up ausente** e **lead esfriando**. A sugestão de próxima mensagem do
+horário comercial), **retorno prometido não cumprido** (o vendedor disse "vou ver e te retorno"
+ou "amanhã te mando" e não voltou até o prazo), **follow-up ausente** e **lead esfriando**. A sugestão de próxima mensagem do
 LLM passa pelas regras de risco do playbook: se prometer o que ele proíbe, é descartada.
 
 ## Sinais de resultado da venda

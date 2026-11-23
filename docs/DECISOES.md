@@ -716,3 +716,77 @@ vendas.
 **Motivo:** o gestor pensa em "quanto fechamos este mês", e a venda fecha quando fecha, não
 quando a conversa começou. Com poucas vendas, uma diferença de 100% contra 0% é acaso; o mínimo
 evita conclusões erradas na reunião da equipe.
+
+## D74 — Resumo da semana pelos canais que já existem, segunda às 8h
+**Decisão:** os canais de e-mail e Telegram ganham a opção `weekly_digest`: toda segunda às 8h,
+no fuso da empresa, recebem o resumo da semana anterior (segunda a domingo) com os destaques dos
+insights, os números da semana e o que pede ação agora, com links do painel. A tarefa
+`resumo_semanal` roda a cada 15 minutos e marca `last_digest_at` mesmo quando o envio falha (o
+erro fica no canal e dá para reenviar pelo painel), para não tentar de novo a cada rodada. Semana
+sem movimento não gera mensagem; canal criado depois da hora espera a segunda seguinte; canais que
+já existiam continuam sem o resumo até alguém ligar. `min_severity: "nenhum"` deixa um canal só
+para o resumo. Dia e hora são fixos.
+**Alternativas:** um canal novo só de resumo; webhook `resumo.semanal`; dia e hora configuráveis;
+mandar o PDF da equipe.
+**Motivo:** a comparação com a concorrência apontou o resumo como o que faz o gestor voltar ao
+Radar toda semana, e os dados já existiam (insights, resultado da venda, alertas). Reaproveitar os
+canais evita mais uma configuração; o texto curto com links cabe no Telegram (4096 caracteres) e
+abre no celular, o que o PDF não faz. Webhook e horário configurável ficam para quando alguém
+pedir.
+
+## D75 — O painel avisa quando a análise roda sem LLM
+**Decisão:** a visão geral (`GET /overview`, campo `llm`) diz o modo de LLM em uso, se há algum
+provedor configurado para ele e o que a empresa escolheu, e o painel mostra um aviso quando não há
+LLM: falta chave no servidor, o servidor está com `RADAR_LLM_MODE=off` ou a empresa desligou nas
+configurações (com o link para religar, para quem pode).
+**Motivo:** sem LLM as regras acham cerca de um terço dos alertas em conversas escritas de outro
+jeito (D69), e uma fila vazia parece boa notícia. Antes, isso só aparecia numa linha no rodapé de
+cada conversa e nos critérios marcados como "estimados".
+
+## D76 — Retorno prometido não cumprido
+**Decisão:** alerta novo (`retorno_nao_cumprido`, atenção) quando o vendedor promete voltar e não
+volta até o prazo. A promessa é achada por regras (`radar/analysis/promises.py`), sem LLM:
+"te retorno", "te aviso", "te falo", "volto a te falar" contam mesmo sem prazo (vale 1 dia útil);
+"te mando", "te passo", "vou enviar" só contam com prazo dito perto do verbo ("amanhã", "hoje à
+tarde", "na sexta", "daqui a pouco", "semana que vem", "em 2 horas"), contado no horário comercial
+da empresa. Oferta ("posso te mandar amanhã?"), gentileza aberta ("qualquer novidade te aviso",
+"te aviso cada passo"), negação colada e conteúdo entregue depois de ":" não são promessa. Qualquer
+mensagem de verdade do vendedor depois da promessa (texto que não seja só cumprimento ou "ok",
+áudio, foto, documento) conta como retorno; voltar atrasado não gera o alerta; cliente que desistiu
+depois da promessa também não. Para não repetir a mesma falha em vários alertas, ele substitui o
+pedido, sinal ou objeção sem resposta logo antes da promessa, o que o cliente cobrou depois, o
+cliente sem resposta (que vira parte da explicação: "o cliente voltou a perguntar e está esperando
+há 5 h") e o follow-up ausente; a nota desconta uma vez na condução e a chance de fechar perde 10.
+**Alternativas:** pedir ao LLM; contar "te mando" sem prazo; alertar também quem voltou atrasado.
+**Motivo:** "vou ver e te retorno" seguido de silêncio é a falha mais comum da venda pelo WhatsApp
+e o que o cliente mais lembra; o Radar só via isso como "pedido sem resposta" (no pedido, não na
+promessa) ou "follow-up ausente" (dias depois). "Te mando" sem prazo costuma ser cumprido na hora
+(anexo) ou por outro canal (e-mail, assinatura digital), e contá-lo encheria a fila de alarme
+falso; o gerador sintético está cheio dessas frases ("te mando os termos", "vou gerar o contrato e
+te mando pra assinar"). Atraso não entra porque a demora já pesa no tempo de resposta quando o
+cliente pergunta, e "amanhã" é dito de forma solta.
+
+## D77 — Pergunte ao Radar: números do painel e conversas citadas, nunca número inventado
+**Decisão:** a página de Busca ganha a aba "Pergunte ao Radar" (`POST /api/v1/search/ask`, para
+quem vê os indicadores). A resposta junta duas fontes da própria empresa: os **números do
+período** (os mesmos da visão geral e dos insights: vendas, objeções, alertas, tempo de resposta e
+nota por vendedor, com os do vendedor citado pelo nome na pergunta) e as **conversas** mais
+parecidas com a pergunta (a busca por sentido e palavras, uma por conversa, até 8, com o trecho, o
+resumo da análise e o resultado da venda). O LLM responde em JSON citando as conversas como [C1];
+citação que não existe sai da resposta. A pergunta é mascarada antes de ir ao LLM, as conversas
+vão como dado (tags neutralizadas) e a pergunta fica na auditoria (`search.query`). O período
+termina na atividade mais recente da empresa, como nos insights. Sem LLM, a gestão recebe os
+números e as conversas, sem o texto.
+**Alternativas:** deixar o LLM consultar o banco (texto para SQL); mandar todas as conversas do
+período; uma página separada.
+**Motivo:** a RD Station e o Gong oferecem "pergunte sobre suas conversas", e a busca do Radar só
+achava mensagens. Texto para SQL abriria o banco inteiro (inclusive o texto original cifrado) para
+um modelo externo e erra contas com facilidade; com os números prontos, o LLM só explica e cita.
+Mandar o período inteiro estoura a cota gratuita; a busca escolhe o que importa para a pergunta.
+**Teste com LLM de verdade (2026-11-22, Groq, demonstração):** "por que estamos perdendo vendas e
+o que a equipe pode fazer diferente?" voltou com confiança alta, os cinco números citados (43% das
+perdidas sem follow-up, 30% com lead esfriando, 13 clientes que sumiram, 20 demoras, 26% com
+objeção de concorrente) iguais aos fatos e duas conversas citadas. O modelo escreveu "as conversas
+C1 e C6", sem colchetes: o Radar passou a normalizar as citações ("C1", "[C1, C6]") e o prompt pede
+o formato com mais clareza.
+

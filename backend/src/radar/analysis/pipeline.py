@@ -31,8 +31,10 @@ from radar.analysis.models import (
     ObjectionAssessment,
     OutcomeSuggestion,
     RequestAssessment,
+    ResponseMetrics,
     SignalAssessment,
 )
+from radar.analysis.promises import Promise, find_promise
 from radar.analysis.safety import ground, looks_like_injection
 from radar.analysis.scoring import score_conversation
 from radar.logs import get_logger
@@ -41,6 +43,7 @@ from radar.taxonomy import (
     OBJECTION_TYPES,
     RISK_TYPES,
     SELLER_LABELS,
+    MessageKind,
     SenderRole,
     category_of,
     label_pt,
@@ -622,6 +625,123 @@ def _still_lost(
     return None
 
 
+#: Alertas que o retorno prometido não cumprido substitui quando tratam da mesma situação.
+_PROMISE_COVERS = frozenset({"pedido_pendente", "sinal_compra_ignorado", "objecao_sem_resposta"})
+
+
+def _came_back(analysis: _Analysis, index: int) -> bool:
+    """O vendedor voltou depois da mensagem ``index``? Cumprimento, "ok" e pedido de dado não
+    contam; anexo, áudio, foto e qualquer outra mensagem de verdade contam."""
+    for message in analysis.messages[index + 1 :]:
+        if message.sender is not SenderRole.VENDEDOR:
+            continue
+        if message.kind is not MessageKind.TEXTO:
+            return True
+        if re.search(r"[a-z0-9]", fold(message.text)) and not _is_non_answer(message.text):
+            return True
+    return False
+
+
+def _broken_promises(
+    analysis: _Analysis,
+    findings: list[Finding],
+    metrics: ResponseMetrics,
+    outcome: OutcomeSuggestion | None,
+) -> list[Finding]:
+    """Alerta de retorno prometido não cumprido: a última promessa do vendedor depois da qual
+    ele não voltou mais, com o prazo vencido. Voltar atrasado não gera o alerta; cliente que
+    desistiu depois da promessa também não. O alerta substitui, para a mesma situação, o pedido
+    ou sinal sem resposta logo antes da promessa, o follow-up ausente e o cliente sem resposta
+    (que vira parte da explicação)."""
+    conversation = analysis.conversation
+    promise: Promise | None = None
+    for message in analysis.messages:
+        if message.sender is not SenderRole.VENDEDOR:
+            continue
+        found = find_promise(
+            message.index,
+            message.text,
+            message.sent_at,
+            conversation.business_hours,
+            conversation.timezone,
+        )
+        if found is not None:
+            promise = found
+    if promise is None or _came_back(analysis, promise.message_index):
+        return findings
+    now = conversation.reference_time
+    if now <= promise.deadline:
+        return findings
+    if (
+        outcome is not None
+        and outcome.result == "perdida"
+        and (outcome.message_index > promise.message_index)
+    ):
+        return findings
+
+    index = promise.message_index
+    before = max(
+        (m.index for m in analysis.messages[:index] if m.sender is SenderRole.CLIENTE),
+        default=None,
+    )
+    kept: list[Finding] = []
+    waiting = ""
+    for finding in findings:
+        same_request = finding.type in _PROMISE_COVERS and finding.message_index == before
+        # Depois da promessa o vendedor não voltou: o que o cliente perguntou ou cobrou depois
+        # ficou sem resposta pelo mesmo motivo.
+        chased = (
+            finding.type in {*_PROMISE_COVERS, "cliente_sem_resposta"}
+            and (finding.message_index or 0) > index
+        )
+        if same_request or chased or finding.type == "follow_up_ausente":
+            if chased and metrics.pending_index is not None:
+                waiting = (
+                    " O cliente voltou a perguntar e está esperando há "
+                    f"{duration_pt(metrics.pending_wall_minutes)}."
+                )
+            analysis.discarded.append(
+                {
+                    "tipo": finding.type,
+                    "mensagem": finding.message_index,
+                    "camada": "metrica",
+                    "motivo": f"coberto pelo retorno prometido não cumprido (mensagem {index})",
+                }
+            )
+            continue
+        kept.append(finding)
+
+    local = promise.deadline.astimezone(conversation.timezone)
+    late = duration_pt((now - promise.deadline).total_seconds() / 60)
+    since = duration_pt((now - analysis.messages[index].sent_at).total_seconds() / 60)
+    if promise.when.startswith("sem prazo"):
+        text = (
+            f"O vendedor prometeu voltar e não voltou mais à conversa: já se passaram {since} "
+            "(sem prazo dito, o Radar considera 1 dia útil)."
+        )
+    else:
+        text = (
+            f"O vendedor prometeu um retorno {promise.when} (até {local:%d/%m às %H:%M}) e não "
+            f"voltou mais à conversa; o prazo passou há {late}."
+        )
+    kept.append(
+        analysis.finding(
+            "retorno_nao_cumprido",
+            index,
+            text + waiting,
+            {
+                "metrica": {
+                    "prazo": promise.deadline.isoformat(),
+                    "promessa": promise.when,
+                    "tipo": promise.kind,
+                }
+            },
+            evidence=promise.evidence,
+        )
+    )
+    return kept
+
+
 def analyze_conversation(
     conversation: ConversationInput,
     *,
@@ -766,6 +886,9 @@ def analyze_conversation(
                 )
             )
 
+    outcome = _outcome_suggestion(engine, report, state)
+    findings = _broken_promises(state, findings, metrics, outcome)
+
     disclosures = engine.disclosures([(m.sender, m.text) for m in conversation.messages])
     score, criteria = score_conversation(
         playbook=conversation.playbook,
@@ -780,7 +903,6 @@ def analyze_conversation(
     )
     findings.sort(key=lambda f: (f.message_index if f.message_index is not None else 10**9, f.type))
     suggestion = _safe_suggestion(report.suggestion, engine, state) if report else ""
-    outcome = _outcome_suggestion(engine, report, state)
     chance = estimate_chance(
         stage=report.stage if report else None,
         sentiment=report.sentiment if report else None,

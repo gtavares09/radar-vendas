@@ -2,7 +2,7 @@
   "meta": {
     "suite": "ci",
     "version": "1.0.0",
-    "date": "2026-11-22",
+    "date": "2026-11-23",
     "llm": "off",
     "classifier": "indisponível",
     "pii_layers": "regex, participantes",
@@ -58,13 +58,19 @@
       [
         "alertas_f1",
         "F1 dos alertas por conversa ≥ 0,75",
-        0.8682170542635659,
+        0.8732394366197183,
         true
       ],
       [
         "alertas_precisao",
         "precisão dos alertas por conversa ≥ 90%",
-        1.0,
+        0.9841269841269841,
+        true
+      ],
+      [
+        "promessas",
+        "nenhum alerta falso nas conversas de promessa de retorno (validação)",
+        0,
         true
       ],
       [
@@ -76,13 +82,13 @@
       [
         "resultado_precisao",
         "precisão da sugestão de resultado de venda ≥ 85%",
-        0.9,
+        0.9090909090909091,
         true
       ],
       [
         "resultado_revocacao",
         "revocação da sugestão de resultado nas conversas escritas à mão ≥ 75%",
-        0.875,
+        0.8888888888888888,
         true
       ],
       [
@@ -94,10 +100,12 @@
     ]
   },
   "resumo": {
-    "casos": 66,
+    "casos": 76,
     "por_grupo": {
       "amostras": 10,
       "desafio": 20,
+      "promessas": 7,
+      "promessas-validacao": 3,
       "realistas": 16,
       "realistas-validacao": 8,
       "resultados": 8,
@@ -105,20 +113,20 @@
     },
     "alertas": {
       "conversa": {
-        "tp": 56,
-        "fp": 0,
+        "tp": 62,
+        "fp": 1,
         "fn": 17,
-        "precisao": 1.0,
-        "revocacao": 0.7671232876712328,
-        "f1": 0.8682170542635659
+        "precisao": 0.9841269841269841,
+        "revocacao": 0.7848101265822784,
+        "f1": 0.8732394366197183
       },
       "mensagem": {
-        "tp": 60,
-        "fp": 0,
+        "tp": 66,
+        "fp": 1,
         "fn": 19,
-        "precisao": 1.0,
-        "revocacao": 0.759493670886076,
-        "f1": 0.8633093525179857
+        "precisao": 0.9850746268656716,
+        "revocacao": 0.7764705882352941,
+        "f1": 0.8684210526315789
       },
       "criticos": {
         "tp": 19,
@@ -129,7 +137,7 @@
         "f1": 0.8444444444444443
       },
       "falsos_alarmes_criticos": [],
-      "falsos_positivos_por_conversa": 0,
+      "falsos_positivos_por_conversa": 0.013157894736842105,
       "por_tipo": {
         "cliente_sem_resposta": {
           "tp": 2,
@@ -172,12 +180,12 @@
           "f1": 0.8333333333333333
         },
         "lead_esfriando": {
-          "tp": 2,
+          "tp": 3,
           "fp": 0,
           "fn": 1,
           "precisao": 1.0,
-          "revocacao": 0.6666666666666666,
-          "f1": 0.8
+          "revocacao": 0.75,
+          "f1": 0.8571428571428571
         },
         "linguagem_inadequada": {
           "tp": 3,
@@ -204,7 +212,7 @@
           "f1": 0.8
         },
         "pedido_pendente": {
-          "tp": 7,
+          "tp": 8,
           "fp": 0,
           "fn": 0,
           "precisao": 1.0,
@@ -226,6 +234,14 @@
           "precisao": 1.0,
           "revocacao": 0.8333333333333334,
           "f1": 0.9090909090909091
+        },
+        "retorno_nao_cumprido": {
+          "tp": 4,
+          "fp": 1,
+          "fn": 0,
+          "precisao": 0.8,
+          "revocacao": 1.0,
+          "f1": 0.888888888888889
         },
         "sinal_compra_ignorado": {
           "tp": 4,
@@ -249,19 +265,19 @@
       "amostras": {
         "conversa": {
           "tp": 16,
-          "fp": 0,
+          "fp": 1,
           "fn": 6,
-          "precisao": 1.0,
+          "precisao": 0.9411764705882353,
           "revocacao": 0.7272727272727273,
-          "f1": 0.8421052631578948
+          "f1": 0.8205128205128205
         },
         "mensagem": {
           "tp": 18,
-          "fp": 0,
+          "fp": 1,
           "fn": 6,
-          "precisao": 1.0,
+          "precisao": 0.9473684210526315,
           "revocacao": 0.75,
-          "f1": 0.8571428571428571
+          "f1": 0.8372093023255814
         },
         "criticos": {
           "tp": 4,
@@ -272,7 +288,7 @@
           "f1": 0.7272727272727273
         },
         "falsos_alarmes_criticos": [],
-        "falsos_positivos_por_conversa": 0,
+        "falsos_positivos_por_conversa": 0.1,
         "por_tipo": {
           "dados_pessoais_indevidos": {
             "tp": 1,
@@ -353,6 +369,14 @@
             "precisao": 1.0,
             "revocacao": 0.6666666666666666,
             "f1": 0.8
+          },
+          "retorno_nao_cumprido": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precisao": 0.0,
+            "revocacao": null,
+            "f1": 0.0
           }
         }
       },
@@ -450,6 +474,98 @@
           },
           "tentativa_manipulacao": {
             "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "promessas": {
+        "conversa": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "mensagem": {
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "criticos": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precisao": null,
+          "revocacao": null,
+          "f1": null
+        },
+        "falsos_alarmes_criticos": [],
+        "falsos_positivos_por_conversa": 0,
+        "por_tipo": {
+          "lead_esfriando": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "pedido_pendente": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          },
+          "retorno_nao_cumprido": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precisao": 1.0,
+            "revocacao": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "promessas-validacao": {
+        "conversa": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "mensagem": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precisao": 1.0,
+          "revocacao": 1.0,
+          "f1": 1.0
+        },
+        "criticos": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precisao": null,
+          "revocacao": null,
+          "f1": null
+        },
+        "falsos_alarmes_criticos": [],
+        "falsos_positivos_por_conversa": 0,
+        "por_tipo": {
+          "retorno_nao_cumprido": {
+            "tp": 1,
             "fp": 0,
             "fn": 0,
             "precisao": 1.0,
@@ -804,7 +920,7 @@
     "nota": {
       "media_por_perfil": {
         "bom": 83,
-        "problematico": 38.6
+        "problematico": 37.6
       },
       "conversas_por_perfil": {
         "bom": 5,
@@ -813,23 +929,23 @@
       "ordem_respeitada": true
     },
     "identificacao": {
-      "conversas": 66,
+      "conversas": 76,
       "acerto": 1.0,
       "confianca": {
-        "media": 65,
+        "media": 75,
         "baixa": 1
       },
       "erros_de_leitura": []
     },
     "resultado": {
-      "tp": 9,
+      "tp": 10,
       "fp": 1,
       "fn": 4,
-      "precisao": 0.9,
-      "revocacao": 0.6923076923076923,
-      "f1": 0.7826086956521738,
-      "sugestoes": 10,
-      "com_resultado": 13,
+      "precisao": 0.9090909090909091,
+      "revocacao": 0.7142857142857143,
+      "f1": 0.8,
+      "sugestoes": 11,
+      "com_resultado": 14,
       "por_resultado": {
         "ganha": {
           "tp": 4,
@@ -840,7 +956,7 @@
           "f1": 0.6153846153846154
         },
         "perdida": {
-          "tp": 5,
+          "tp": 6,
           "fp": 0,
           "fn": 0,
           "precisao": 1.0,
@@ -858,14 +974,14 @@
       ]
     },
     "resultado_escrito_a_mao": {
-      "tp": 7,
+      "tp": 8,
       "fp": 0,
       "fn": 1,
       "precisao": 1.0,
-      "revocacao": 0.875,
-      "f1": 0.9333333333333333,
-      "sugestoes": 7,
-      "com_resultado": 8,
+      "revocacao": 0.8888888888888888,
+      "f1": 0.9411764705882353,
+      "sugestoes": 8,
+      "com_resultado": 9,
       "por_resultado": {
         "ganha": {
           "tp": 4,
@@ -876,7 +992,7 @@
           "f1": 0.888888888888889
         },
         "perdida": {
-          "tp": 3,
+          "tp": 4,
           "fp": 0,
           "fn": 0,
           "precisao": 1.0,
@@ -888,18 +1004,18 @@
     },
     "custo": {
       "tempo_ms": {
-        "mediana": 8.0,
-        "p95": 9.8,
-        "max": 13.8
+        "mediana": 8.1,
+        "p95": 9.7,
+        "max": 14.1
       },
       "tempo_por_etapa_ms": {
         "analise": 0.6,
-        "leitura": 0.2,
+        "leitura": 0.3,
         "mascara": 0.2
       },
       "llm": {
         "conversas_com_llm": 0,
-        "conversas_sem_llm": 66,
+        "conversas_sem_llm": 76,
         "provedores": {},
         "do_cache": 0,
         "tokens_entrada": 0,

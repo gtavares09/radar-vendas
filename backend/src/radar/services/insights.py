@@ -34,6 +34,11 @@ def _reference(db: Session) -> datetime:
     return latest or datetime.now(UTC)
 
 
+def latest_activity(db: Session) -> datetime:
+    """Fim do período dos indicadores: a última mensagem da empresa (não o relógio)."""
+    return _reference(db) + timedelta(seconds=1)
+
+
 def _week_start(moment: datetime) -> date:
     day = moment.date()
     return day - timedelta(days=day.weekday())
@@ -284,6 +289,11 @@ def _pct(part: float, whole: float) -> int:
     return round(100 * part / whole) if whole else 0
 
 
+def _objection_name(label: str) -> str:
+    """ "Objeção de preço" → "de preço"; 'Objeção "vou pensar"' → '"vou pensar"'."""
+    return label.removeprefix("Objeção ").removeprefix("objeção ")
+
+
 def _rate(won: int, lost: int) -> int | None:
     """Taxa de fechamento: ganhas sobre as vendas com resultado (``None`` sem nenhuma)."""
     return _pct(won, won + lost) if won + lost else None
@@ -496,12 +506,18 @@ def sales_insights(
     }
 
 
-def team_insights(db: Session, *, days: int) -> dict[str, Any]:
+def team_insights(
+    db: Session, *, days: int, until: datetime | None = None, pending_highlight: bool = True
+) -> dict[str, Any]:
     """Padrões da equipe no período: objeções e quem as trata melhor, alertas que subiram,
-    tempo de resposta e pedidos esquecidos, com frases prontas para a reunião da equipe."""
+    tempo de resposta e pedidos esquecidos, com frases prontas para a reunião da equipe.
+
+    Sem ``until``, o período termina na atividade mais recente da empresa (o painel); com ele,
+    termina ali (o resumo semanal fecha a semana no domingo e põe os resultados para confirmar
+    na lista do que fazer, por isso pede ``pending_highlight=False``)."""
     from radar.textutil import duration_pt
 
-    reference = _reference(db) + timedelta(seconds=1)
+    reference = until if until is not None else _reference(db) + timedelta(seconds=1)
     since = reference - timedelta(days=days)
     previous_since = since - timedelta(days=days)
     current = _period_conversations(db, since, reference)
@@ -640,7 +656,7 @@ def team_insights(db: Session, *, days: int) -> dict[str, Any]:
             f"{top['label']} apareceu em {top['lost_pct']}% das vendas perdidas e em "
             f"{top['won_pct']}% das ganhas: vale olhar como a equipe lida com isso."
         )
-    if sales["pending_suggestions"]:
+    if sales["pending_suggestions"] and pending_highlight:
         count = sales["pending_suggestions"]
         highlights.append(
             f"{count} {'conversa indica' if count == 1 else 'conversas indicam'} venda fechada "
@@ -650,7 +666,7 @@ def team_insights(db: Session, *, days: int) -> dict[str, Any]:
         top = objection_rows[0]
         well = f" ({top['bem_pct']}% bem respondida)" if top["bem_pct"] else ""
         sentence = (
-            f"A objeção mais comum foi {top['label'].lower()}: apareceu em "
+            f"A objeção mais comum foi a {_objection_name(top['label'])}: apareceu em "
             f"{top['conversations']} de {len(current)} conversas e teve resposta em "
             f"{top['answered_pct']}% das vezes{well}."
         )
@@ -664,8 +680,8 @@ def team_insights(db: Session, *, days: int) -> dict[str, Any]:
         unanswered = max(objection_rows, key=lambda r: r["sem_resposta_pct"] * r["total"])
         if unanswered["sem_resposta_pct"] >= 20:
             highlights.append(
-                f"{unanswered['sem_resposta_pct']}% das objeções de "
-                f"{unanswered['label'].lower().removeprefix('objeção: ')} ficaram sem resposta."
+                f"{unanswered['sem_resposta_pct']}% das objeções "
+                f"{_objection_name(unanswered['label'])} ficaram sem resposta."
             )
     rising = [row for row in alert_rows if row["change"] > 0 and row["current"] >= 2]
     if rising:

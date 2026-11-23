@@ -27,6 +27,20 @@ Conferência da análise com conversas escritas à mão no jeito do WhatsApp de 
 - Grupos `resultados` e `resultados-validacao` nos evals, com três travas novas para a sugestão
   de resultado.
 - A demonstração vem com as vendas antigas marcadas e as da última semana para confirmar.
+- **Resumo da semana** para a gestão, toda segunda às 8h (fuso da empresa), por e-mail e
+  Telegram: destaques, nota da equipe, vendas e o que pede ação (alertas críticos, clientes
+  esperando, vendas com chance alta paradas, resultados para confirmar), com prévia e envio na hora
+  em Integrações; canal pode ser só de resumo (D74).
+- Alerta **Retorno prometido não cumprido**: o vendedor disse "vou ver e te retorno" ou "amanhã te
+  mando a simulação" e não voltou até o prazo (horário comercial). Substitui, para a mesma situação,
+  o pedido sem resposta, o follow-up ausente e o cliente sem resposta (D76).
+- Grupos `promessas` e `promessas-validacao` nos evals, com uma trava nova.
+- **Pergunte ao Radar** na página de Busca: a gestão pergunta em português ("por que estamos
+  perdendo vendas?") e recebe a resposta com os números do período e as conversas citadas, com
+  link para cada uma. A pergunta é mascarada antes do LLM; sem LLM, vêm os números e as conversas
+  (D77).
+- Aviso na visão geral quando a análise roda sem LLM, dizendo se falta chave no servidor ou se o
+  LLM foi desligado (D75).
 - Alerta **Cliente sem resposta**: a conversa terminou com o cliente esperando e o vendedor não
   respondeu mais. A espera também pesa no tempo de resposta e na condução (D66).
 - Reavaliação automática das conversas ao vivo paradas (WhatsApp conectado, Cloud API e API) 2 h,
@@ -38,6 +52,8 @@ Conferência da análise com conversas escritas à mão no jeito do WhatsApp de 
   de foto, planta, matrícula, simulação e preço, e sinais como "eu levo" e "quero marcar".
 
 ### Corrigido
+- Os insights diziam "a objeção mais comum foi objeção de preço" e "das objeções de objeção de
+  preço".
 - Conversa com o cliente esperando havia dias saía com nota 90 e nenhum alerta.
 - A mesma mensagem virava "pedido sem resposta" e "sinal de compra ignorado" ao mesmo tempo, e a
   nota descontava duas vezes (D68).
