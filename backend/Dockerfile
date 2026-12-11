@@ -33,7 +33,7 @@ FROM python:3.12-slim-bookworm AS runtime
 
 LABEL org.opencontainers.image.title="Radar de Vendas (backend)" \
       org.opencontainers.image.description="API, worker e agendador do Radar de Vendas" \
-      org.opencontainers.image.source="https://github.com/Tavares03/radar-vendas" \
+      org.opencontainers.image.source="https://github.com/gtavares09/radar-vendas" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 RUN groupadd --system --gid 10001 radar \

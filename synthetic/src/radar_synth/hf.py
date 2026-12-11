@@ -69,7 +69,7 @@ configs:
 Conversas de venda **100% sintéticas** no estilo do WhatsApp, em português do Brasil, com anotação
 por mensagem de **riscos de compliance**, **objeções**, **intenção de compra** e **dados pessoais
 com posição** (para NER). Feitas para treinar e avaliar os modelos do
-[Radar de Vendas](https://github.com/Tavares03/radar-vendas), um supervisor de vendas open-source.
+[Radar de Vendas](https://github.com/gtavares09/radar-vendas), um supervisor de vendas open-source.
 
 > 🇬🇧 Fully synthetic Brazilian-Portuguese WhatsApp sales conversations, annotated per message
 > with compliance risks, objections, buying intent and character-level PII spans. Built to train

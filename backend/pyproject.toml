@@ -49,7 +49,7 @@ dependencies = [
 radar = "radar.cli:app"
 
 [project.urls]
-Repository = "https://github.com/Tavares03/radar-vendas"
+Repository = "https://github.com/gtavares09/radar-vendas"
 
 [build-system]
 requires = ["hatchling"]

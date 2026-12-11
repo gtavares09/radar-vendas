@@ -136,7 +136,7 @@ function PlaybookEditor({
                 {data.origin === "empresa" ? "Salvar nova versão" : "Salvar como playbook da empresa"}
               </Button>
               <a
-                href="https://github.com/Tavares03/radar-vendas/blob/main/docs/PLAYBOOKS.md"
+                href="https://github.com/gtavares09/radar-vendas/blob/main/docs/PLAYBOOKS.md"
                 className="text-sm font-medium underline underline-offset-2"
                 target="_blank"
                 rel="noreferrer"

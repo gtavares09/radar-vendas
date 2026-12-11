@@ -6,7 +6,7 @@ sério.
 ## Como relatar
 
 **Não abra uma issue pública.** Use o
-[relato privado de vulnerabilidades do GitHub](https://github.com/Tavares03/radar-vendas/security/advisories/new).
+[relato privado de vulnerabilidades do GitHub](https://github.com/gtavares09/radar-vendas/security/advisories/new).
 
 Inclua, se possível: o que acontece, como reproduzir (com dados **sintéticos**), o impacto e a
 versão ou commit.

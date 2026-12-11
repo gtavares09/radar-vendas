@@ -4,8 +4,8 @@ Todas as mudanças relevantes deste projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa
 [versionamento semântico](https://semver.org/lang/pt-BR/).
 
-[Não lançado]: https://github.com/Tavares03/radar-vendas/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/Tavares03/radar-vendas/releases/tag/v1.0.0
+[Não lançado]: https://github.com/gtavares09/radar-vendas/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/gtavares09/radar-vendas/releases/tag/v1.0.0
 
 ## [Não lançado]
 

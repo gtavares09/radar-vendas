@@ -18,7 +18,7 @@ RUN npm run build
 
 FROM node:24-alpine AS runtime
 LABEL org.opencontainers.image.title="Radar de Vendas (painel)" \
-      org.opencontainers.image.source="https://github.com/Tavares03/radar-vendas" \
+      org.opencontainers.image.source="https://github.com/gtavares09/radar-vendas" \
       org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 ENV NODE_ENV=production \

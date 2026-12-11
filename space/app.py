@@ -63,7 +63,7 @@ INTRO = """
 # Radar de Vendas
 Supervisor de vendas com IA para equipes que vendem pelo WhatsApp: aponta riscos e oportunidades
 perdidas com a evidência marcada, dá uma nota explicável e sugere a próxima mensagem — em
-português, com LGPD em primeiro lugar. [Código no GitHub](https://github.com/Tavares03/radar-vendas).
+português, com LGPD em primeiro lugar. [Código no GitHub](https://github.com/gtavares09/radar-vendas).
 """
 
 

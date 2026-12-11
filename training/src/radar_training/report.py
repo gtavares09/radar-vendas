@@ -308,7 +308,7 @@ def _card_body_ner(report: dict[str, Any], repo_id: str) -> list[str]:
         + ", ".join(f"`{t}`" for t in PII_TYPES)
         + ".",
         "",
-        "Faz parte do [Radar de Vendas](https://github.com/Tavares03/radar-vendas), onde mascara as conversas "
+        "Faz parte do [Radar de Vendas](https://github.com/gtavares09/radar-vendas), onde mascara as conversas "
         "antes de qualquer análise (LGPD). Funciona sozinho em qualquer projeto que precise anonimizar texto em PT-BR.",
         "",
         "## Como usar",
@@ -322,7 +322,7 @@ def _card_body_ner(report: dict[str, Any], repo_id: str) -> list[str]:
         "",
         "Em CPU, sem PyTorch, use o ONNX quantizado (`onnx/model_quantized.onnx`) com `onnxruntime` e "
         "`tokenizers`; o rótulo de cada token sai em BIO (`O`, `B-CPF`, `I-CPF`…). O Radar faz isso em "
-        "[`radar/ml/ner.py`](https://github.com/Tavares03/radar-vendas/blob/main/backend/src/radar/ml/ner.py), "
+        "[`radar/ml/ner.py`](https://github.com/gtavares09/radar-vendas/blob/main/backend/src/radar/ml/ner.py), "
         "inclusive janelas para textos longos.",
         "",
         "## Uso pretendido",
@@ -397,7 +397,7 @@ def _card_common(report: dict[str, Any], dataset_id: str, evaluation: dict[str, 
     lines += [
         "",
         "Relatório completo, com matriz de confusão e paridade: "
-        f"[`training/reports/{report['modelo']['name']}.md`](https://github.com/Tavares03/radar-vendas/blob/main/training/reports/{report['modelo']['name']}.md).",
+        f"[`training/reports/{report['modelo']['name']}.md`](https://github.com/gtavares09/radar-vendas/blob/main/training/reports/{report['modelo']['name']}.md).",
         "",
         "### CPU",
         "",
@@ -437,7 +437,7 @@ def _card_common(report: dict[str, Any], dataset_id: str, evaluation: dict[str, 
         "",
         *training_lines(report["treino"]),
         "",
-        "Código, configuração e semente: [`training/`](https://github.com/Tavares03/radar-vendas/tree/main/training) "
+        "Código, configuração e semente: [`training/`](https://github.com/gtavares09/radar-vendas/tree/main/training) "
         f"(`radar-train run {report['modelo']['name']}`).",
         "",
         "## Licença",

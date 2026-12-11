@@ -20,7 +20,7 @@ tags:
 # Radar de Vendas — demonstração
 
 Cole uma conversa exportada do WhatsApp (ou envie o `.zip`/`.txt`) e veja o que o
-[Radar de Vendas](https://github.com/Tavares03/radar-vendas) faz com ela:
+[Radar de Vendas](https://github.com/gtavares09/radar-vendas) faz com ela:
 
 - **dados pessoais mascarados** antes de qualquer análise (CPF, telefone, e-mail, nomes, PIX…);
 - **alertas** de risco e oportunidade perdida, com o trecho exato marcado na conversa;

@@ -5,7 +5,7 @@
 atendimento e ajuda o gestor a treinar os vendedores — em português, de graça e com LGPD em
 primeiro lugar.
 
-[![CI](https://github.com/Tavares03/radar-vendas/actions/workflows/ci.yml/badge.svg)](https://github.com/Tavares03/radar-vendas/actions/workflows/ci.yml)
+[![CI](https://github.com/gtavares09/radar-vendas/actions/workflows/ci.yml/badge.svg)](https://github.com/gtavares09/radar-vendas/actions/workflows/ci.yml)
 [![Licença: Apache-2.0](https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-blue.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 
@@ -69,7 +69,7 @@ Nenhum texto sai da sua máquina sem máscara. No modo local (Ollama), nada sai 
 Requisitos: [Docker](https://docs.docker.com/get-docker/) com Compose.
 
 ```bash
-git clone https://github.com/Tavares03/radar-vendas.git
+git clone https://github.com/gtavares09/radar-vendas.git
 cd radar-vendas
 docker compose up --build
 ```
